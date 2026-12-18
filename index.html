@@ -1,0 +1,1682 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="AI-901 플래시카드" />
+  <title>AI-901 (2026) 플래시카드 복습</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    body {
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+    }
+    @keyframes cardIn {
+      0% { opacity: 0; transform: translateY(12px) scale(0.99); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-card-in {
+      animation: cardIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes revealIn {
+      0% { opacity: 0; transform: translateY(8px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .animate-reveal-in {
+      animation: revealIn 0.22s ease-out forwards;
+    }
+    .tap-btn:active {
+      transform: scale(0.97);
+    }
+    /* 번호별 내어쓰기(hanging indent) */
+    .sub-item-grid {
+      display: grid;
+      grid-template-columns: 1.45rem 1fr;
+      gap: 0.25rem;
+      align-items: start;
+    }
+    .code-snippet {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .modal-backdrop {
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased selection:bg-sky-200">
+
+  <div id="app" class="max-w-4xl mx-auto px-3 sm:px-6 pb-10 min-h-screen flex flex-col">
+
+    <!-- 상단 헤더 -->
+    <header class="sticky top-0 z-30 bg-slate-50/95 backdrop-blur border-b border-slate-200/80 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center font-extrabold text-sm shadow-sm shrink-0">
+          AI
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate leading-tight">AI-901 플래시카드</h1>
+          <p class="text-[11px] font-medium text-slate-500 leading-tight">총 126문제 · 모듈별 &amp; 전체 랜덤</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="confirmResetCurrent()" class="tap-btn px-3 py-2 rounded-xl bg-white border border-slate-200 text-rose-600 text-xs sm:text-sm font-semibold shadow-sm hover:bg-rose-50 transition">
+          현재 모드 리셋
+        </button>
+        <button onclick="openDataModal()" class="tap-btn px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold shadow-sm hover:bg-slate-100 transition">
+          데이터
+        </button>
+      </div>
+    </header>
+
+    <!-- 상단 모드 전환 탭 (언제든 전환 가능) -->
+    <nav class="sticky top-[57px] z-20 bg-slate-50/95 backdrop-blur py-2.5 border-b border-slate-200/60 mb-4">
+      <div id="mode-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <!-- JS로 렌더링 -->
+      </div>
+    </nav>
+
+    <!-- 학습 화면 (진행률 + 플래시카드) -->
+    <main id="view-study" class="flex-1 flex flex-col gap-4">
+      <!-- 진행률 & 통계 바 -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-sm flex flex-col gap-2.5">
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-sky-500 rounded-full transition-all duration-300 ease-out" style="width: 0%;"></div>
+        </div>
+        <div class="flex items-center justify-between text-xs sm:text-sm font-semibold flex-wrap gap-2">
+          <div class="flex items-center gap-3 sm:gap-4">
+            <span class="text-slate-600">남은 문제 <strong id="stat-remaining" class="text-slate-900">0</strong></span>
+            <span class="text-emerald-600">클리어 <strong id="stat-cleared">0</strong></span>
+            <span class="text-slate-400">/ 전체 <strong id="stat-total" class="text-slate-600">0</strong></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="stat-progress-pct" class="text-sky-700 font-bold">0%</span>
+            <span id="stat-retry-badge" class="hidden text-[11px] font-bold text-amber-700 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-full">
+              재도전 문제
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 플래시카드 영역 (아이패드 가로에서는 좌우 2단, 모바일/세로에서는 상하 배치) -->
+      <div id="card-grid" class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- 하늘색 문제 카드 -->
+        <article id="question-card" class="lg:col-span-7 bg-sky-50 border border-sky-200 border-l-4 border-l-sky-500 rounded-2xl p-5 sm:p-6 shadow-sm animate-card-in">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="card-badge" class="inline-flex items-center text-xs font-bold text-sky-800 bg-sky-200/80 px-2.5 py-1 rounded-lg"></span>
+              <span id="card-module-pill" class="hidden inline-flex items-center text-[11px] font-semibold text-sky-700 bg-white border border-sky-200 px-2 py-0.5 rounded-md"></span>
+            </div>
+            <span id="card-retry-count" class="hidden text-xs font-bold text-rose-600 bg-rose-100 px-2 py-0.5 rounded-md shrink-0"></span>
+          </div>
+
+          <h2 id="card-question" class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed mb-4"></h2>
+
+          <!-- 코드 스니펫(있는 경우) -->
+          <pre id="card-code" class="hidden code-snippet bg-white border border-sky-200 rounded-xl p-3.5 text-xs sm:text-sm text-slate-800 mb-4 overflow-x-auto"></pre>
+
+          <!-- 일반 선택지 -->
+          <ul id="card-options" class="space-y-2"></ul>
+
+          <!-- 하위 문항 (1., 2., 3. 내어쓰기 + 2열 선택지 그리드) -->
+          <div id="card-subitems" class="space-y-3.5"></div>
+        </article>
+
+        <!-- 회색 정답 및 해설 박스 -->
+        <article id="answer-card" class="hidden lg:col-span-5 bg-slate-100 border border-slate-300 border-l-4 border-l-slate-500 rounded-2xl p-5 sm:p-6 shadow-sm animate-reveal-in">
+          <div class="mb-3.5">
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">정답</p>
+            <div id="card-answer" class="text-base sm:text-lg font-extrabold text-sky-700 leading-snug whitespace-pre-line"></div>
+          </div>
+          <div class="border-t border-slate-200 pt-3.5">
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">해설</p>
+            <div id="card-explanation" class="text-sm sm:text-base text-slate-700 leading-relaxed space-y-2"></div>
+          </div>
+        </article>
+      </div>
+
+      <!-- 하단 큰 터치 액션 버튼 -->
+      <div class="mt-2 pt-2 sticky bottom-0 bg-gradient-to-t from-slate-50 via-slate-50 to-transparent pb-3">
+        <button id="btn-show-answer" onclick="revealAnswer()" class="tap-btn w-full py-4 px-6 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-base sm:text-lg shadow-md transition">
+          정답 및 해설 보기
+        </button>
+
+        <div id="action-grade-buttons" class="hidden grid grid-cols-2 gap-3">
+          <button onclick="markWrong()" class="tap-btn py-4 px-4 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm sm:text-base shadow-md transition flex flex-col items-center justify-center leading-tight">
+            <span>틀렸어요</span>
+            <span class="text-[11px] font-medium opacity-90 mt-0.5">다시 풀기 목록에 추가</span>
+          </button>
+          <button onclick="markCorrect()" class="tap-btn py-4 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm sm:text-base shadow-md transition flex flex-col items-center justify-center leading-tight">
+            <span>맞았어요</span>
+            <span class="text-[11px] font-medium opacity-90 mt-0.5">이 문제 클리어</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- 완료 축하 화면 -->
+    <main id="view-complete" class="hidden flex-1 flex items-center justify-center py-8">
+      <div class="w-full max-w-lg bg-white border border-slate-200 rounded-3xl p-8 text-center shadow-sm animate-card-in">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl font-bold">
+          🎉
+        </div>
+        <h2 class="text-2xl font-extrabold text-slate-900 mb-2">모두 클리어했습니다!</h2>
+        <p id="complete-summary" class="text-sm sm:text-base text-slate-600 mb-6"></p>
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+          <button onclick="resetCurrentModule()" class="tap-btn flex-1 py-3.5 px-6 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-base shadow-md transition">
+            처음부터 다시 풀기 (리셋)
+          </button>
+          <button onclick="switchMode('all')" class="tap-btn flex-1 py-3.5 px-6 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-base transition">
+            전체 랜덤(126) 풀기
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 데이터 관리 모달 -->
+  <div id="modal-data" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 modal-backdrop">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-xl overflow-hidden border border-slate-200">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">문제 데이터 (JSON)</h3>
+          <p class="text-xs text-slate-500 mt-0.5">내장된 126문제를 확인하거나 복사/백업할 수 있습니다.</p>
+        </div>
+        <button onclick="closeDataModal()" class="tap-btn w-8 h-8 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold flex items-center justify-center">✕</button>
+      </div>
+      <div class="p-5 flex-1 overflow-y-auto flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2 text-xs text-slate-600">
+          <span id="data-modal-count" class="font-semibold"></span>
+          <div class="flex gap-2">
+            <button onclick="copyJsonData()" class="tap-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">JSON 복사</button>
+            <button onclick="restoreDefaultData()" class="tap-btn px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 font-semibold transition">기본 126문제 복원</button>
+          </div>
+        </div>
+        <textarea id="json-editor" class="code-snippet w-full h-72 p-3 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 text-slate-800" spellcheck="false"></textarea>
+        <p id="data-modal-msg" class="text-xs font-semibold hidden"></p>
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
+        <button onclick="closeDataModal()" class="tap-btn px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-sm font-semibold">닫기</button>
+        <button onclick="saveJsonData()" class="tap-btn px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold shadow-sm">저장 및 적용</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 확인 모달 -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 modal-backdrop">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 text-center">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">현재 모드를 리셋할까요?</h3>
+      <p id="confirm-desc" class="text-sm text-slate-600 mb-5">클리어 기록과 재도전 횟수가 초기화되고 문제가 다시 랜덤으로 섞입니다.</p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="closeConfirmModal()" class="tap-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">취소</button>
+        <button id="confirm-ok-btn" class="tap-btn py-3 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm">리셋</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODULE_META = [
+      { id: 'all', label: '전체 랜덤', fullTitle: '전체 랜덤 (모듈 1~6)' },
+      { id: 'm1', label: '모듈 1', fullTitle: '모듈 1. 책임 있는 AI' },
+      { id: 'm2', label: '모듈 2', fullTitle: '모듈 2. 생성형 AI와 에이전트' },
+      { id: 'm3', label: '모듈 3', fullTitle: '모듈 3. 자연어 처리(NLP)' },
+      { id: 'm4', label: '모듈 4', fullTitle: '모듈 4. 음성 AI' },
+      { id: 'm5', label: '모듈 5', fullTitle: '모듈 5. 컴퓨터 비전' },
+      { id: 'm6', label: '모듈 6', fullTitle: '모듈 6. 정보 추출' }
+    ];
+
+    // === 전체 126문제 데이터 (모듈 1: 21, 모듈 2: 40, 모듈 3: 10, 모듈 4: 15, 모듈 5: 23, 모듈 6: 17) ===
+    const DEFAULT_QUESTIONS = [
+      // ==================== 모듈 1. 책임 있는 AI (21문제) ====================
+      {
+        id: 'm1-1', module: 'm1', num: '문제 1',
+        question: '다음 중 기계 학습 모델이 인종 또는 성별 편향을 보이지 않는지 확인하는 것은 어떤 Microsoft 책임 있는 AI 원칙의 예입니까?',
+        options: ['A. 공정성', 'B. 안전', 'C. 안정성', 'D. 개인 정보 보호 및 보안'],
+        answer: 'A. 공정성',
+        explanation: ['인종, 성별 등 인구통계학적 집단에 따라 부당하게 다른 결과가 발생하지 않는지 확인하는 것은 공정성 원칙에 해당합니다.']
+      },
+      {
+        id: 'm1-2', module: 'm1', num: '문제 2',
+        question: '[선택]은(는) Microsoft 책임 있는 AI 표준 플레이북에서 신뢰성 및 안전성 원칙의 목표입니다.',
+        options: ['A. 인간의 감독 및 제어', 'B. 데이터 거버넌스 및 관리', 'C. 지속적인 모니터링, 피드백 및 평가', 'D. 출력의 완전성, 비하 및 삭제의 최소화'],
+        answer: 'C. 지속적인 모니터링, 피드백 및 평가',
+        explanation: ['지속적인 모니터링, 피드백 및 평가는 시스템이 의도한 대로 안전하고 안정적으로 작동하는지 운영 전반에서 확인하는 목표입니다.']
+      },
+      {
+        id: 'm1-3', module: 'm1', num: '문제 3',
+        question: '채용 시스템에서 사람이 AI의 추천을 검토하고 최종 채용 결정에 대한 책임을 집니다. 어떤 책임 있는 AI 원칙에 해당합니까?',
+        options: ['A. 투명성', 'B. 공정성', 'C. 책임성', 'D. 신뢰성 및 안전성'],
+        answer: 'C. 책임성',
+        explanation: ['AI 결과에 대한 최종 의사 결정권과 책임 소재를 사람이 명확히 유지하는 것은 책임성 원칙입니다.']
+      },
+      {
+        id: 'm1-4', module: 'm1', num: '문제 4',
+        question: '자율 주행 자동차가 전체 수명 주기 동안 일관되고 안전하게 작동하도록 해야 합니다. 이는 [선택] 원칙의 예입니다.',
+        options: ['A. 공정성', 'B. 신뢰성 및 안전성', 'C. 책임성', 'D. 포용성'],
+        answer: 'B. 신뢰성 및 안전성',
+        explanation: ['예측 가능한 동작, 장애 대응, 안전성 시험과 수명 주기 관리는 신뢰성 및 안전성 원칙에 포함됩니다.']
+      },
+      {
+        id: 'm1-5', module: 'm1', num: '문제 5',
+        question: '각 요구 사항을 해당하는 Microsoft 책임 있는 AI 원칙과 연결하십시오.',
+        subItems: [
+          { num: '1.', text: '모델 결과가 특정 인구 집단을 차별하지 않도록 합니다.', choices: [['A.', '공정성'], ['B.', '개인 정보 보호 및 보안'], ['C.', '신뢰성 및 안전성'], ['D.', '투명성']] },
+          { num: '2.', text: '개인 데이터는 승인된 용도로만 사용합니다.', choices: [['A.', '공정성'], ['B.', '개인 정보 보호 및 보안'], ['C.', '신뢰성 및 안전성'], ['D.', '투명성']] },
+          { num: '3.', text: '자동화된 결정을 기록하여 결정 이유를 확인할 수 있게 합니다.', choices: [['A.', '공정성'], ['B.', '개인 정보 보호 및 보안'], ['C.', '신뢰성 및 안전성'], ['D.', '투명성']] }
+        ],
+        answer: '1. A. 공정성\n2. B. 개인 정보 보호 및 보안\n3. D. 투명성',
+        explanation: ['차별 방지는 공정성, 개인 데이터 보호는 개인 정보 보호 및 보안, 결정 과정의 추적 가능성과 설명은 투명성에 해당합니다.']
+      },
+      {
+        id: 'm1-6', module: 'm1', num: '문제 6',
+        question: '책임 있는 AI의 공정성 원칙에 대한 각 문장을 평가하십시오.',
+        subItems: [
+          { num: '1.', text: '공정성은 모델의 전체 정확도에만 초점을 둡니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: '인구통계학적 그룹별 출력을 평가해 편향을 식별하고 줄이는 것은 공정성을 지원합니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '공정성은 모든 사용자 입력을 완전히 동일한 방식으로 처리하는 것을 의미합니다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. B. 아니요 / 2. A. 예 / 3. B. 아니요',
+        explanation: ['공정성은 전체 정확도만이 아니라 집단별 성능과 피해를 살핍니다. 동등한 대우가 항상 공정한 결과를 의미하지는 않으므로 맥락과 영향도 평가해야 합니다.']
+      },
+      {
+        id: 'm1-7', module: 'm1', num: '문제 7',
+        question: 'AI 시스템의 목적, 작동 방식 및 제한 사항에 대한 명확한 정보를 제공하는 것은 어떤 책임 있는 AI 원칙입니까?',
+        options: ['A. 공정성', 'B. 책임성', 'C. 신뢰성 및 안전성', 'D. 투명성'],
+        answer: 'D. 투명성',
+        explanation: ['시스템의 기능과 한계, 의사 결정 방식을 사용자가 이해할 수 있게 공개하는 것은 투명성 원칙입니다.']
+      },
+      {
+        id: 'm1-8', module: 'm1', num: '문제 8',
+        question: '책임 있는 AI의 개인 정보 보호 및 보안 원칙에 대한 각 문장을 평가하십시오.',
+        subItems: [
+          { num: '1.', text: '사용자를 승인된 데이터로만 제한하면 불필요한 데이터 노출을 줄일 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: '협업을 개선하기 위해 개인 사용자 데이터를 모든 팀과 공유해야 합니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '개인 데이터를 보호하고 관련 규정을 준수(compliance)하는 것은 핵심 요구 사항입니다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. A. 예 / 2. B. 아니요 / 3. A. 예',
+        explanation: ['최소 권한과 승인된 데이터 접근은 노출 위험을 줄입니다. 개인 정보를 광범위하게 공유하는 것은 원칙에 위배되며, 데이터 보호와 규정 준수가 핵심입니다.']
+      },
+      {
+        id: 'm1-9', module: 'm1', num: '문제 9',
+        question: '책임 있는 AI의 포용성 원칙에 대한 각 문장을 평가하십시오.',
+        subItems: [
+          { num: '1.', text: '일반적인 사용자 프로필만을 대상으로 설계하면 포용성을 충분히 지원할 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: '활성 사용자가 많다는 사실만으로 포용적인 경험이 제공된다고 판단할 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '접근 가능한 인터페이스와 다양한 언어 옵션은 포용성을 지원하는 데 도움이 됩니다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. B. 아니요 / 2. B. 아니요 / 3. A. 예',
+        explanation: ['포용성은 다양한 능력, 배경, 언어와 사용 환경을 고려해야 합니다. 사용자 수만으로 포용성을 입증할 수 없으며, 접근성 기능과 언어 선택권이 실제 포용성을 높입니다.']
+      },
+      {
+        id: 'm1-10', module: 'm1', num: '문제 10',
+        question: '자동으로 보험 견적을 만드는 시스템의 요구 사항을 해당 Microsoft 책임 있는 AI 원칙과 연결하십시오.',
+        subItems: [
+          { num: '1.', text: '직원이 특정 견적이 내려진 이유를 확인할 수 있도록 의사 결정 프로세스를 기록합니다.', choices: [['A.', '책임성'], ['B.', '공정성'], ['C.', '포용성'], ['D.', '개인 정보 보호 및 보안'], ['E.', '신뢰성 및 안전성'], ['F.', '투명성']] },
+          { num: '2.', text: '의사 결정에 참여하는 직원에게만 고객의 개인 정보를 표시합니다.', choices: [['A.', '책임성'], ['B.', '공정성'], ['C.', '포용성'], ['D.', '개인 정보 보호 및 보안'], ['E.', '신뢰성 및 안전성'], ['F.', '투명성']] },
+          { num: '3.', text: '화면 읽기 프로그램 등 보조 기술을 사용하는 고객도 시스템에 접근할 수 있게 합니다.', choices: [['A.', '책임성'], ['B.', '공정성'], ['C.', '포용성'], ['D.', '개인 정보 보호 및 보안'], ['E.', '신뢰성 및 안전성'], ['F.', '투명성']] }
+        ],
+        answer: '1. F. 투명성\n2. D. 개인 정보 보호 및 보안\n3. C. 포용성',
+        explanation: ['결정 이유를 확인할 수 있게 하는 것은 투명성, 개인정보 접근을 제한하는 것은 개인 정보 보호 및 보안, 보조 기술 접근을 지원하는 것은 포용성입니다.']
+      },
+      {
+        id: 'm1-11', module: 'm1', num: '문제 11',
+        question: '책임 있는 AI 원칙을 적절한 설명과 연결하십시오.',
+        subItems: [
+          { num: '1.', text: 'AI 시스템은 예상하지 못한 상황에서도 올바르고 일관되게 작동해야 합니다.', choices: [['A.', '공정성'], ['B.', '포용성'], ['C.', '개인 정보 보호 및 보안'], ['D.', '신뢰성 및 안전성']] },
+          { num: '2.', text: 'AI 시스템은 개인 및 기업 정보의 보안을 보호해야 합니다.', choices: [['A.', '공정성'], ['B.', '포용성'], ['C.', '개인 정보 보호 및 보안'], ['D.', '신뢰성 및 안전성']] }
+        ],
+        answer: '1. D. 신뢰성 및 안전성\n2. C. 개인 정보 보호 및 보안',
+        explanation: ['예상하지 못한 상황에서도 안정적으로 작동하는 것은 신뢰성 및 안전성, 민감한 정보를 보호하는 것은 개인 정보 보호 및 보안입니다.']
+      },
+      {
+        id: 'm1-12', module: 'm1', num: '문제 12',
+        question: '비정상적이거나 누락된 값을 올바르게 처리하는 것은 책임 있는 AI를 위한 [선택] 원칙입니다.',
+        options: ['A. 포용성', 'B. 개인 정보 보호 및 보안', 'C. 신뢰성 및 안전성', 'D. 투명성'],
+        answer: 'C. 신뢰성 및 안전성',
+        explanation: ['비정상적이거나 누락된 입력은 시스템이 예상하지 못한 조건에 해당합니다. 이러한 상황에서도 안전하고 예측 가능하게 동작하도록 설계하는 것은 신뢰성 및 안전성 원칙입니다.']
+      },
+      {
+        id: 'm1-13', module: 'm1', num: '문제 13',
+        question: '다음 중 Microsoft 책임 있는 AI 원칙의 예시는 무엇입니까?',
+        options: ['A. AI 시스템은 설계의 세부 사항을 공개해서는 안 됩니다.', 'B. AI 시스템은 개발자의 이익을 보호해야 합니다.', 'C. AI 시스템은 블랙박스 모델을 사용해야 합니다.', 'D. AI 시스템은 사람을 공정하게 대우해야 합니다.'],
+        answer: 'D. AI 시스템은 사람을 공정하게 대우해야 합니다.',
+        explanation: ['"AI 시스템은 모든 사람을 공정하게 대우해야 한다"는 공정성 원칙의 정의입니다. 설계 비공개(A)와 블랙박스 모델 사용(C)은 투명성에 어긋나며, 개발자의 이익 보호(B)는 원칙에 포함되지 않습니다.']
+      },
+      {
+        id: 'm1-14', module: 'm1', num: '문제 14',
+        question: 'AI 시스템을 구축하고 있습니다. 책임 있는 AI를 위한 Microsoft의 투명성 원칙에 맞는 서비스를 만들려면 어떤 작업을 포함시켜야 합니까?',
+        options: ['A. 모든 시각적 개체에 화면 읽기 프로그램으로 읽을 수 있는 관련 텍스트를 포함시킵니다.', 'B. 모집단을 대표하는 학습 데이터 집합을 사용합니다.', 'C. 서비스 규모가 필요에 따라 조정되도록 자동 크기 조정을 활성화합니다.', 'D. 개발자가 코드를 디버그하는 데 도움이 되는 문서를 제공합니다.'],
+        answer: 'D. 개발자가 코드를 디버그하는 데 도움이 되는 문서를 제공합니다.',
+        explanation: ['투명성은 AI 시스템의 작동 방식과 결과를 이해할 수 있게 하는 원칙으로, 문서를 제공하는 것이 해당합니다. A는 포용성, B는 공정성, C는 신뢰성·확장성과 관련됩니다.']
+      },
+      {
+        id: 'm1-15', module: 'm1', num: '문제 15',
+        question: '각 작업에 해당하는 Microsoft 책임감 있는 AI 원칙을 아래 보기에서 선택하세요.',
+        subItems: [
+          { num: '1.', text: '인구통계 그룹 간 편향에 대해 모델 출력을 평가한다.', choices: [['A.', '책임성'], ['B.', '공정성'], ['C.', '포용성'], ['D.', '개인정보 보호 및 보안'], ['E.', '신뢰성 및 안전'], ['F.', '투명성']] },
+          { num: '2.', text: '고객 데이터를 암호화하고 접근을 제한한다.', choices: [['A.', '책임성'], ['B.', '공정성'], ['C.', '포용성'], ['D.', '개인정보 보호 및 보안'], ['E.', '신뢰성 및 안전'], ['F.', '투명성']] },
+          { num: '3.', text: 'AI의 사용 목적, 기능, 한계를 공개한다.', choices: [['A.', '책임성'], ['B.', '공정성'], ['C.', '포용성'], ['D.', '개인정보 보호 및 보안'], ['E.', '신뢰성 및 안전'], ['F.', '투명성']] },
+          { num: '4.', text: '예기치 못한 오류를 줄이기 위해 다양한 조건에서 테스트한다.', choices: [['A.', '책임성'], ['B.', '공정성'], ['C.', '포용성'], ['D.', '개인정보 보호 및 보안'], ['E.', '신뢰성 및 안전'], ['F.', '투명성']] }
+        ],
+        answer: '1. B. 공정성\n2. D. 개인정보 보호 및 보안\n3. F. 투명성\n4. E. 신뢰성 및 안전',
+        explanation: ['인구 집단별 성능 평가는 공정성, 데이터 암호화·접근 제한은 개인정보 보호 및 보안, 목적과 한계 공개는 투명성, 다양한 조건 테스트는 신뢰성 및 안전입니다.']
+      },
+      {
+        id: 'm1-16', module: 'm1', num: '문제 16',
+        question: '각 문장에 대해, 문장이 참이면 예를, 그렇지 않으면 아니오를 선택하세요.',
+        subItems: [
+          { num: '1.', text: '사람이 개입하는(Human-in-the-loop) 검토는 AI 결정에 대한 책임성을 제공할 수 있다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: 'AI 시스템을 배포한 이후에는 지속적인 모니터링이 필요하지 않다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '시스템을 설계하고 배포한 책임 팀을 공개하면 책임성을 높일 수 있다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. A. 예 / 2. B. 아니요 / 3. A. 예',
+        explanation: ['Human-in-the-loop 검토와 책임 팀 공개는 책임 소재를 명확하게 해 책임성을 높입니다. 배포 이후에도 데이터가 변하므로 지속적인 모니터링이 필요합니다.']
+      },
+      {
+        id: 'm1-17', module: 'm1', num: '문제 17',
+        question: '다음 문장을 완성하세요: 사람이 AI가 생성한 결정을 감독하고 최종 결과에 대한 책임을 지는 것은 다음 원칙을 뒷받침합니다:',
+        options: ['A. 책임성', 'B. 공정성', 'C. 개인정보 보호 및 보안', 'D. 투명성'],
+        answer: 'A. 책임성',
+        explanation: ['AI가 내놓은 결정을 사람이 최종 검토하고 책임질 수 있는 구조를 만드는 것이 책임성입니다.']
+      },
+      {
+        id: 'm1-18', module: 'm1', num: '문제 18',
+        question: '다음 문장을 완성하세요: 편향을 줄이기 위해 인구통계 그룹 전반의 모델 결과를 평가하는 것은 다음 원칙을 뒷받침합니다:',
+        options: ['A. 책임성', 'B. 공정성', 'C. 개인정보 보호 및 보안', 'D. 투명성'],
+        answer: 'B. 공정성',
+        explanation: ['인구통계 그룹별로 모델 결과가 차이 나는지 확인하고 부당하게 불리한 집단이 없도록 편향을 줄이는 활동이 공정성입니다.']
+      },
+      {
+        id: 'm1-19', module: 'm1', num: '문제 19',
+        question: '다음 문장을 완성하세요: 책임감 있는 AI의 투명성 원칙은 AI 시스템이 다음을 수행하도록 요구합니다:',
+        options: ['A. 사용자에게 설명 가능해야 한다', 'B. 민감한 사용자 데이터를 보호해야 한다', 'C. 결정의 편향을 줄여야 한다', 'D. 사람의 감독을 필요로 해야 한다'],
+        answer: 'A. 사용자에게 설명 가능해야 한다',
+        explanation: ['투명성 원칙은 사용자가 AI의 목적, 작동 방식, 한계를 이해할 수 있도록 설명 가능하게 하는 것입니다.']
+      },
+      {
+        id: 'm1-20', module: 'm1', num: '문제 20',
+        question: 'AI 고객 지원 애플리케이션에 포용성 원칙을 적용한 예시는 다음 중 무엇입니까?',
+        options: ['A. 고객 데이터를 암호화하고 역할 기반 액세스 제어를 사용한다.', 'B. 인구통계 그룹 전반에서 모델 출력을 평가한다.', 'C. 여러 언어와 스크린 리더를 지원하도록 인터페이스를 설계한다.', 'D. 예측이 생성되는 방식을 설명한다.'],
+        answer: 'C. 여러 언어와 스크린 리더를 지원하도록 인터페이스를 설계한다.',
+        explanation: ['포용성은 나이, 언어, 장애 여부와 상관없이 누구나 서비스를 쓸 수 있게 하는 원칙입니다.']
+      },
+      {
+        id: 'm1-21', module: 'm1', num: '문제 21',
+        question: '공정성에 대한 다음 각 문장에 대해, 문장이 참이면 예를, 그렇지 않으면 아니오를 선택하세요.',
+        subItems: [
+          { num: '1.', text: '전체 정확도가 높다는 것만으로 공정성이 보장된다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: '인구통계 그룹 전반의 출력을 평가하고 편향을 줄이는 것은 공정성을 뒷받침한다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '공정성은 모든 사용자가 항상 동일한 출력을 받는 것을 의미한다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. B. 아니요 / 2. A. 예 / 3. B. 아니요',
+        explanation: ['전체 평균 정확도가 높아도 특정 집단의 오류율이 높으면 공정하지 않습니다. 기계적으로 똑같은 답을 주는 것이 아니라 부당한 차별이 없도록 하는 것이 공정성입니다.']
+      },
+
+      // ==================== 모듈 2. 생성형 AI와 에이전트 (40문제) ====================
+      {
+        id: 'm2-1', module: 'm2', num: '문제 1',
+        question: '[선택]은(는) LLM(대규모 언어 모델)을 위한 RAG(검색 증강 생성)를 제공합니다.',
+        options: ['A. Azure AI Search', 'B. Foundry Tools의 Azure Document Intelligence', 'C. Foundry Tools의 Azure Language', 'D. Microsoft Foundry Models의 Azure OpenAI'],
+        answer: 'A. Azure AI Search',
+        explanation: ['Azure AI Search는 조직 데이터를 인덱싱하고 관련 정보를 검색해 LLM 프롬프트에 근거 컨텍스트로 제공하는 RAG 패턴을 지원합니다.']
+      },
+      {
+        id: 'm2-2', module: 'm2', num: '문제 2',
+        question: '문서의 텍스트 설명을 바탕으로 새로운 삽화를 생성하려고 합니다. 어떤 AI 워크로드를 사용해야 합니까?',
+        options: ['A. 자연어 처리', 'B. 생성형 AI', 'C. Computer Vision', 'D. Document Intelligence'],
+        answer: 'B. 생성형 AI',
+        explanation: ['텍스트 프롬프트를 기반으로 새로운 이미지를 만들어 내는 작업은 생성형 AI 워크로드입니다.']
+      },
+      {
+        id: 'm2-3', module: 'm2', num: '문제 3',
+        question: 'Azure OpenAI 모델 배포의 TPM(분당 토큰 수) 할당량을 높이면 일반적으로 어떤 결과를 얻을 수 있습니까?',
+        options: ['A. 더 많은 Azure 지역에서 모델을 사용할 수 있습니다.', 'B. 응답이 짧아지고 자동으로 인용이 추가됩니다.', 'C. 입력 처리 속도와 확장 가능한 처리량이 증가합니다.', 'D. 각 응답의 최대 길이가 자동으로 증가합니다.'],
+        answer: 'C. 입력 처리 속도와 확장 가능한 처리량이 증가합니다.',
+        explanation: ['TPM 할당량은 일정 시간 동안 처리할 수 있는 토큰 처리량과 관련됩니다. 값을 높이면 더 많은 요청 또는 토큰을 처리할 여지가 커집니다.']
+      },
+      {
+        id: 'm2-4', module: 'm2', num: '문제 4',
+        question: '생성형 AI 모델의 추론에 대한 각 문장을 평가하십시오.',
+        subItems: [
+          { num: '1.', text: '응답 생성은 추론 단계에서 수행됩니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: '모델은 저장된 학습 문서를 그대로 복사하여 모든 응답을 만듭니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '모델은 학습한 패턴을 사용해 다음 토큰을 예측합니다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. A. 예 / 2. B. 아니요 / 3. A. 예',
+        explanation: ['학습된 모델이 입력 프롬프트를 받아 다음 토큰을 반복 예측하며 응답을 만드는 과정이 추론입니다. 일반적인 생성은 학습 문서를 단순 복사하는 방식이 아닙니다.']
+      },
+      {
+        id: 'm2-5', module: 'm2', num: '문제 5',
+        question: 'Azure AI 모델의 작업 유형에 대한 각 문장을 평가하십시오.',
+        subItems: [
+          { num: '1.', text: '요약 모델은 오디오를 텍스트로 전사합니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: '채팅 완성 모델은 의미 검색용 임베딩 벡터를 생성하는 전용 모델입니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '임베딩 모델은 텍스트의 의미를 나타내는 숫자 벡터를 생성합니다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. B. 아니요 / 2. B. 아니요 / 3. A. 예',
+        explanation: ['오디오 전사는 Speech 모델의 역할이고, 채팅 완성과 임베딩은 목적이 다릅니다. 임베딩 모델은 의미 유사도와 검색에 사용할 벡터 표현을 생성합니다.']
+      },
+      {
+        id: 'm2-6', module: 'm2', num: '문제 6',
+        question: 'Microsoft Foundry 포털에서 여러 모델을 탐색하고 비교한 후 배포하려면 [선택]을 사용합니다.',
+        options: ['A. 모델 카탈로그', 'B. 모니터', 'C. 서비스 엔드포인트', 'D. 솔루션 템플릿'],
+        answer: 'A. 모델 카탈로그',
+        explanation: ['모델 카탈로그는 다양한 공급자의 모델을 검색하고 기능을 비교하며 적합한 모델을 선택·배포하는 허브입니다.']
+      },
+      {
+        id: 'm2-7', module: 'm2', num: '문제 7',
+        question: 'Microsoft Foundry 모델 배포 및 플레이그라운드에 대한 각 문장을 평가하십시오.',
+        subItems: [
+          { num: '1.', text: '지원되는 기본 모델은 모델 카탈로그에서 배포할 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: '배포가 필요한 모델은 플레이그라운드에서 테스트하기 전에 배포를 만들어야 합니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '배포가 완료되면 플레이그라운드에서 프롬프트를 보내고 응답을 검토할 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. A. 예 / 2. A. 예 / 3. A. 예',
+        explanation: ['모델 카탈로그에서 지원 모델을 선택해 배포하고, 성공한 배포를 플레이그라운드에 연결해 대화형으로 테스트할 수 있습니다.']
+      },
+      {
+        id: 'm2-8', module: 'm2', num: '문제 8',
+        question: 'SDK를 사용하여 채팅 프롬프트를 전송하는 애플리케이션을 구성하려면 어떤 정보가 필요합니까?',
+        options: ['A. 학습 데이터, 내보낸 세션 및 프로젝트 표시 이름', 'B. 프로젝트 표시 이름, 학습 데이터 및 작업 유형', 'C. 내보낸 세션, 엔드포인트 URL 및 작업 유형', 'D. 자격 증명, 엔드포인트 URL 및 모델 배포 이름'],
+        answer: 'D. 자격 증명, 엔드포인트 URL 및 모델 배포 이름',
+        explanation: ['클라이언트는 인증 자격 증명, 서비스 엔드포인트, 호출할 모델 배포 이름을 사용해 요청을 보냅니다.']
+      },
+      {
+        id: 'm2-9', module: 'm2', num: '문제 9',
+        question: '모델이 사용 가능한 Azure Function을 항상 호출하도록 tool_choice를 설정하려면 [선택]을 사용합니다.',
+        options: ['A. auto', 'B. none', 'C. required'],
+        answer: 'C. required',
+        explanation: ['tool_choice를 required로 설정하면 모델이 답변만 생성하는 대신 하나 이상의 도구 호출을 수행하도록 강제합니다.']
+      },
+      {
+        id: 'm2-10', module: 'm2', num: '문제 10',
+        question: 'Microsoft Foundry 에이전트의 역할, 행동 방식 및 응답 지침을 정의하려면 무엇을 구성해야 합니까?',
+        options: ['A. 배포 슬롯', 'B. 임베딩 인덱스', 'C. 미세 조정 작업', 'D. 시스템 프롬프트(지침)'],
+        answer: 'D. 시스템 프롬프트(지침)',
+        explanation: ['시스템 프롬프트 또는 에이전트 지침은 에이전트의 역할, 목표, 어조, 제약 조건과 도구 사용 원칙을 정의합니다.']
+      },
+      {
+        id: 'm2-11', module: 'm2', num: '문제 11',
+        question: '에이전트의 지침(instructions)을 사용하는 목적 두 가지는 무엇입니까? (두 개 선택)',
+        options: ['A. 에이전트의 역할과 행동을 정의합니다.', 'B. 에이전트가 실행되는 Azure 지역을 선택합니다.', 'C. 모델 배포의 TPM 할당량을 설정합니다.', 'D. 응답에 적용할 제약 조건과 규칙을 정의합니다.', 'E. 사용할 기본 모델을 배포합니다.'],
+        answer: 'A. 에이전트의 역할과 행동을 정의합니다.\nD. 응답에 적용할 제약 조건과 규칙을 정의합니다.',
+        explanation: ['지침은 에이전트가 누구처럼 행동하고 무엇을 수행할지 정의하며, 답변 형식·금지 사항·안전 규칙 같은 제약을 제공합니다.']
+      },
+      {
+        id: 'm2-12', module: 'm2', num: '문제 12',
+        question: '생성형 AI 모델과 프롬프트 설정에 대한 각 문장을 평가하십시오.',
+        subItems: [
+          { num: '1.', text: '생성형 AI 모델은 학습한 패턴을 기반으로 시퀀스의 다음 토큰을 예측합니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: '시스템 프롬프트는 모델 응답의 동작과 어조에 영향을 줄 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '온도 매개 변수를 높이면 응답이 더 결정론적이고 일관성 있게 바뀝니다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. A. 예 / 2. A. 예 / 3. B. 아니요',
+        explanation: ['온도를 높이면 일반적으로 출력의 무작위성과 다양성이 커지므로 결정론적 응답은 줄어듭니다.']
+      },
+      {
+        id: 'm2-13', module: 'm2', num: '문제 13',
+        question: '생성형 AI 모델을 배포한 후 애플리케이션은 해당 모델의 [선택]을(를) 호출하여 요청을 보냅니다.',
+        options: ['A. API 엔드포인트', 'B. 임베딩 벡터', 'C. 학습 데이터 집합', 'D. URL 매개 변수'],
+        answer: 'A. API 엔드포인트',
+        explanation: ['배포된 모델은 추론 요청을 받을 수 있는 API 엔드포인트를 제공합니다.']
+      },
+      {
+        id: 'm2-14', module: 'm2', num: '문제 14',
+        question: '사용자 문의에 상세한 서면 설명으로 응답하는 AI 솔루션을 구축해야 합니다. 어떤 유형의 AI 모델을 사용해야 합니까?',
+        options: ['A. 텍스트 생성 모델', 'B. 이미지 생성 모델', 'C. 임베딩 모델', 'D. 음성 인식 모델'],
+        answer: 'A. 텍스트 생성 모델',
+        explanation: ['사용자의 질문을 이해하고 자연어로 상세한 서면 답변을 생성하려면 텍스트 생성 모델이 필요합니다.']
+      },
+      {
+        id: 'm2-15', module: 'm2', num: '문제 15',
+        question: '생성형 AI와 AI 에이전트에 대한 각 문장을 평가하십시오.',
+        subItems: [
+          { num: '1.', text: '생성형 AI 모델은 각 사용자 요청을 처리하기 전에 다시 학습됩니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: 'AI 에이전트는 데이터베이스의 답을 복사하여 붙여넣는 방식으로만 응답합니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: 'AI 에이전트는 생성형 AI 모델을 사용하여 사용자 입력을 바탕으로 작업을 결정할 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. B. 아니요 / 2. B. 아니요 / 3. A. 예',
+        explanation: ['모델은 매 요청 전 재학습되지 않고 배포된 가중치로 추론합니다. 에이전트는 추론과 도구를 이용해 필요한 작업을 선택할 수 있습니다.']
+      },
+      {
+        id: 'm2-16', module: 'm2', num: '문제 16',
+        question: 'Foundry Models의 Azure OpenAI를 사용하는 애플리케이션에 특정 처리량을 미리 할당해야 합니다. 어떤 배포 유형을 사용해야 합니까?',
+        options: ['A. 표준', 'B. 전역 배치', 'C. 프로비저닝된', 'D. 데이터 영역 표준'],
+        answer: 'C. 프로비저닝된',
+        explanation: ['프로비저닝된 배포는 예측 가능한 성능을 위해 처리 용량을 프로비저닝된 처리량 단위로 예약하는 방식입니다.']
+      },
+      {
+        id: 'm2-17', module: 'm2', num: '문제 17',
+        question: '문서 텍스트를 요약하는 데 사용해야 하는 Azure OpenAI 모델은 무엇입니까?',
+        options: ['A. Whisper', 'B. DALL-E', 'C. Codex', 'D. GPT-5'],
+        answer: 'D. GPT-5',
+        explanation: ['GPT-5와 같은 텍스트 생성 모델은 긴 문서를 이해하고 요약을 생성할 수 있습니다. Whisper는 음성, DALL-E는 이미지 생성용입니다.']
+      },
+      {
+        id: 'm2-18', module: 'm2', num: '문제 18',
+        question: 'Microsoft Foundry 에이전트의 저장, 테스트 및 게시에 대한 각 문장을 평가하십시오.',
+        subItems: [
+          { num: '1.', text: '포털에서 에이전트를 저장하면 에이전트 플레이그라운드에서 테스트할 수 있는 버전이 생성됩니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: '에이전트 플레이그라운드에서 테스트하려면 먼저 에이전트를 게시해야 합니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '에이전트를 게시하면 안정적인 엔드포인트 또는 지원되는 채널을 통해 사용할 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. A. 예 / 2. B. 아니요 / 3. A. 예',
+        explanation: ['에이전트는 저장된 버전을 플레이그라운드에서 바로 시험할 수 있으며 사전 게시가 필요하지 않습니다. 게시는 검증된 에이전트를 안정적인 엔드포인트에 승격하는 단계입니다.']
+      },
+      {
+        id: 'm2-19', module: 'm2', num: '문제 19',
+        question: 'Microsoft Foundry 포털에서 Agent1을 만들고 배포한 후 플레이그라운드에서 테스트합니다. 테스트가 에이전트의 실제 동작을 반영하도록 플레이그라운드는 무엇을 사용합니까?',
+        options: ['A. 배포되지 않은 마지막 저장 구성 초안', 'B. 지침과 도구가 제거된 기본 모델 동작', 'C. Agent1의 구성', 'D. 플레이그라운드에서 임의로 생성한 기본 구성'],
+        answer: 'C. Agent1의 구성',
+        explanation: ['플레이그라운드는 선택한 에이전트의 모델, 지침, 도구 등 Agent1에 저장된 구성을 사용해 동작을 테스트합니다.']
+      },
+      {
+        id: 'm2-20', module: 'm2', num: '문제 20',
+        question: 'Microsoft Foundry SDK로 에이전트를 호출할 애플리케이션을 개발하고 있습니다. 에이전트 ID를 확인하려면 어떻게 해야 합니까?',
+        options: ['A. 도구 카탈로그에서 도구 이름을 복사합니다.', 'B. 모델 카탈로그에서 모델 패밀리 이름을 복사합니다.', 'C. Foundry 플레이그라운드에서 코드를 선택하고 환경 변수 값을 확인합니다.', 'D. Foundry 포털에서 프로젝트 이름만 복사합니다.'],
+        answer: 'C. Foundry 플레이그라운드에서 코드를 선택하고 환경 변수 값을 확인합니다.',
+        explanation: ['플레이그라운드의 코드 보기에는 현재 에이전트를 프로그래밍 방식으로 호출하는 데 필요한 식별자와 환경 변수 구성이 제공됩니다.']
+      },
+      {
+        id: 'm2-21', module: 'm2', num: '문제 21',
+        question: 'Microsoft Foundry SDK를 사용하는 애플리케이션에서 프로젝트의 배포, 에이전트 및 인덱스 같은 리소스에 접근하려면 [선택] 클래스를 사용합니다.',
+        options: ['A. AIProjectClient', 'B. ChatCompletionsClient', 'C. FoundryLocalManager', 'D. ModelCatalogClient'],
+        answer: 'A. AIProjectClient',
+        explanation: ['AIProjectClient는 Microsoft Foundry 프로젝트 리소스에 대한 인증된 진입점을 제공합니다.']
+      },
+      {
+        id: 'm2-22', module: 'm2', num: '문제 22',
+        question: '생성형 AI 모델의 두 가지 유형은 무엇입니까? (두 개 선택)',
+        options: ['A. 자연어 처리', 'B. 트랜스포머', 'C. Computer Vision', 'D. GPT', 'E. DALL-E'],
+        answer: 'D. GPT\nE. DALL-E',
+        explanation: ['GPT는 텍스트 생성 모델, DALL-E는 이미지 생성 모델입니다. 자연어 처리와 Computer Vision은 워크로드 이름이고 트랜스포머는 아키텍처입니다.']
+      },
+      {
+        id: 'm2-23', module: 'm2', num: '문제 23',
+        question: 'Microsoft Foundry에서 특정 역할과 행동을 따라야 하는 AI 에이전트를 만들고 있습니다. 무엇을 구성해야 합니까?',
+        options: ['A. system instructions', 'B. temperature', 'C. tokens per minute (TPM)', 'D. max completion tokens'],
+        answer: 'A. system instructions',
+        explanation: ['system instructions(시스템 지침)는 에이전트가 지켜야 할 역할·말투·행동 규칙을 미리 정해두는 설정입니다.', '오답 노트: temperature는 다양성 조절, TPM은 분당 처리량 한도, max completion tokens는 응답 최대 길이 제한입니다.']
+      },
+      {
+        id: 'm2-24', module: 'm2', num: '문제 24',
+        question: '시스템 프롬프트에 대한 다음 각 문장에 대해, 문장이 참이면 예를, 그렇지 않으면 아니오를 선택하세요.',
+        subItems: [
+          { num: '1.', text: '시스템 프롬프트는 사용자를 인증하는 데 사용할 수 있다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: '시스템 프롬프트는 분당 토큰 수(TPM)를 줄이는 데 사용된다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '시스템 프롬프트는 생성형 AI 모델의 행동을 안내한다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. B. 아니요 / 2. B. 아니요 / 3. A. 예',
+        explanation: ['시스템 프롬프트는 AI의 역할과 행동 방향을 안내하는 지침이며 사용자 인증 기능이나 TPM 조절 기능이 아닙니다.']
+      },
+      {
+        id: 'm2-25', module: 'm2', num: '문제 25',
+        question: '생성형 AI 모델에 프롬프트를 지정할 때 지침(instructions)은 어떤 두 가지 목적으로 사용됩니까? (두 개 선택)',
+        options: ['A. 에이전트의 역할과 행동을 정의한다', 'B. 모델을 선택한다', 'C. Azure 지역을 정의한다', 'D. 분당 토큰 수(TPM) 할당량을 정의한다', 'E. 모델 응답에 대한 제약을 정의한다'],
+        answer: 'A. 에이전트의 역할과 행동을 정의한다\nE. 모델 응답에 대한 제약을 정의한다',
+        explanation: ['지침은 역할/행동 방식과 응답에 대한 제약을 정의합니다.', '오답 노트: 모델 선택, Azure 지역, TPM 할당량은 배포·인프라 설정 항목입니다.']
+      },
+      {
+        id: 'm2-26', module: 'm2', num: '문제 26',
+        question: '에이전트의 역할과 행동을 정의하려면 다음 중 무엇을 구성해야 합니까?',
+        options: ['A. 배포 슬롯', 'B. 임베딩 인덱스', 'C. 미세 조정 작업', 'D. 시스템 프롬프트'],
+        answer: 'D. 시스템 프롬프트',
+        explanation: ['에이전트의 정체성과 행동 규칙을 정하는 가장 직접적인 방법은 시스템 프롬프트입니다.', '오답 노트: 배포 슬롯은 환경 구분, 임베딩 인덱스는 벡터 저장소, 미세 조정은 추가 학습입니다.']
+      },
+      {
+        id: 'm2-27', module: 'm2', num: '문제 27',
+        question: 'my-mini-gpt라는 배포 이름을 사용하여 Resource1이라는 Azure OpenAI 리소스에 gpt-4.1-mini를 배포했습니다. 코드를 완성하세요.',
+        subItems: [
+          { num: '1.', text: 'base_url="https://__.openai.azure.com/openai/v1/"', choices: [['A.', 'gpt-4.1-mini'], ['B.', 'my-mini-gpt'], ['C.', 'project1'], ['D.', 'resource1']] },
+          { num: '2.', text: 'response = client.responses.create(model="__", ...)', choices: [['A.', 'gpt-4.1-mini'], ['B.', 'my-mini-gpt'], ['C.', 'project1'], ['D.', 'resource1']] }
+        ],
+        answer: '1. D. resource1\n2. B. my-mini-gpt',
+        explanation: ['엔드포인트 URL에는 리소스 이름인 resource1이 들어가고, 요청의 model 값에는 원본 모델 이름이 아니라 배포 이름인 my-mini-gpt를 사용합니다.']
+      },
+      {
+        id: 'm2-28', module: 'm2', num: '문제 28',
+        question: '각 문장에 대해, 문장이 참이면 예를, 그렇지 않으면 아니오를 선택하세요.',
+        subItems: [
+          { num: '1.', text: '생성형 AI 모델은 모든 사용자 요청 이전에 다시 학습된다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: 'AI 에이전트는 데이터베이스에서 답을 그대로 복사할 뿐이다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: 'AI 에이전트는 생성형 AI 모델을 사용하여 입력에 따라 수행할 행동을 결정할 수 있다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. B. 아니요 / 2. B. 아니요 / 3. A. 예',
+        explanation: ['AI 모델은 질문마다 재학습하지 않고 추론하며, 에이전트는 상황에 따라 판단하고 도구를 선택할 수 있습니다.']
+      },
+      {
+        id: 'm2-29', module: 'm2', num: '문제 29',
+        question: '각 문장에 대해, 문장이 참이면 예를, 그렇지 않으면 아니오를 선택하세요.',
+        subItems: [
+          { num: '1.', text: '사용자 프롬프트에 대한 응답 생성은 추론 중에 이루어진다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: '생성형 AI 모델은 학습 데이터의 문서를 그대로 복사한다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '모델은 학습된 패턴을 기반으로 다음 토큰을 예측하여 출력을 만든다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. A. 예 / 2. B. 아니요 / 3. A. 예',
+        explanation: ['응답 생성은 추론 단계에서 수행되며, 학습된 패턴을 바탕으로 다음 토큰을 예측해 새로운 문장을 만듭니다.']
+      },
+      {
+        id: 'm2-30', module: 'm2', num: '문제 30',
+        question: '생성형 AI 응답의 비용을 줄이고 응답을 정해진 길이 이내로 유지하려면 어떤 매개변수를 구성해야 합니까?',
+        options: ['A. Top P', 'B. Temperature', 'C. Max Completion Tokens', 'D. Model version settings'],
+        answer: 'C. Max Completion Tokens',
+        explanation: ['Max Completion Tokens는 답변 길이의 상한선을 정해 비용을 줄이고 응답 길이를 제한합니다.', '오답 노트: Top P와 Temperature는 답변의 다양성과 창의성을 조절하는 값입니다.']
+      },
+      {
+        id: 'm2-31', module: 'm2', num: '문제 31',
+        question: '제품 설명과 타겟 고객 프로필로부터 마케팅 이메일 초안을 생성하려면 어떤 워크로드를 사용해야 합니까?',
+        options: ['A. 음성 인식', 'B. 텍스트 분류', 'C. 생성형 AI', 'D. 컴퓨터 비전'],
+        answer: 'C. 생성형 AI',
+        explanation: ['기존 데이터를 분석하는 것이 아니라 새로운 이메일 문장을 창조하는 작업이므로 생성형 AI가 정답입니다.']
+      },
+      {
+        id: 'm2-32', module: 'm2', num: '문제 32',
+        question: '각 문장에 대해, 문장이 참이면 예를, 그렇지 않으면 아니오를 선택하세요.',
+        subItems: [
+          { num: '1.', text: 'Temperature는 모델을 배포하기 전에 구성된다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: '추론 중 model 값은 요청을 특정 배포로 라우팅한다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '배포 후에는 코드와 테스트 도구를 모두 사용하여 모델과 상호작용할 수 있다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. B. 아니요 / 2. A. 예 / 3. A. 예',
+        explanation: ['Temperature는 추론 요청 시 지정하며, model 값은 배포 이름으로 라우팅합니다. 배포 후 플레이그라운드와 코드 모두에서 호출 가능합니다.']
+      },
+      {
+        id: 'm2-33', module: 'm2', num: '문제 33',
+        question: '다음 문장을 완성하세요: 사용자 입력으로부터 새로운 콘텐츠를 만드는 AI 워크로드는 다음의 예입니다:',
+        options: ['A. 콘텐츠 이해', 'B. 생성형 AI', 'C. 정보 추출', 'D. 텍스트 분석'],
+        answer: 'B. 생성형 AI',
+        explanation: ['사용자 입력을 재료로 새로운 콘텐츠(텍스트, 이미지, 코드 등)를 생성하는 워크로드는 생성형 AI입니다.']
+      },
+      {
+        id: 'm2-34', module: 'm2', num: '문제 34',
+        question: '배포된 생성형 AI 모델을 호출하려면 애플리케이션에 어떤 정보가 필요합니까?',
+        options: ['A. 내보낸 플레이그라운드 세션 기록', 'B. 모델 학습 데이터셋', 'C. Foundry 프로젝트 표시 이름', 'D. 모델 엔드포인트와 인증 자격 증명'],
+        answer: 'D. 모델 엔드포인트와 인증 자격 증명',
+        explanation: ['모델과 통신하려면 요청 주소(엔드포인트)와 접근 권한을 증명하는 자격 증명(API 키 또는 Entra 인증)이 필요합니다.']
+      },
+      {
+        id: 'm2-35', module: 'm2', num: '문제 35',
+        question: 'tool_choice에 대한 다음 각 문장에 대해, 문장이 참이면 예를, 그렇지 않으면 아니오를 선택하세요.',
+        subItems: [
+          { num: '1.', text: 'auto는 에이전트가 도구 호출 여부를 결정하도록 허용한다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: 'none은 모델이 도구 호출 여부를 결정하도록 허용한다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: 'required는 매 실행마다 하나 이상의 도구 호출을 강제한다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. A. 예 / 2. B. 아니요 / 3. A. 예',
+        explanation: ['auto는 자율 선택, none은 도구 사용 금지, required는 하나 이상의 도구 호출을 강제합니다.']
+      },
+      {
+        id: 'm2-36', module: 'm2', num: '문제 36',
+        question: '에이전트가 사용자 입력에 응답할 때 항상 Azure 함수를 호출해야 한다면 tool_choice를 무엇으로 설정해야 합니까?',
+        options: ['A. required', 'B. auto', 'C. none'],
+        answer: 'A. required',
+        explanation: ['항상 도구를 호출해야 하는 조건이므로 required를 사용합니다.']
+      },
+      {
+        id: 'm2-37', module: 'm2', num: '문제 37',
+        question: 'Microsoft Foundry의 모델에 대한 다음 각 문장에 대해, 문장이 참이면 예를, 그렇지 않으면 아니오를 선택하세요.',
+        subItems: [
+          { num: '1.', text: '모델은 배포되기 전에 반드시 미세 조정되어야 한다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: '모델 카탈로그의 모델은 배포 후에만 테스트할 수 있다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '모델은 재학습된 후에만 배포할 수 있다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. B. 아니요 / 2. B. 아니요 / 3. B. 아니요',
+        explanation: ['카탈로그 모델은 이미 사전 학습되어 있어 미세 조정이나 재학습 없이 바로 배포 가능하며, 카탈로그 내에서 정보를 미리 비교·확인할 수 있습니다.']
+      },
+      {
+        id: 'm2-38', module: 'm2', num: '문제 38',
+        question: 'Microsoft Foundry evaluator에 대한 다음 각 문장에 대해, 문장이 참이면 예를, 그렇지 않으면 아니오를 선택하세요.',
+        subItems: [
+          { num: '1.', text: 'Evaluator는 토큰 제한 구성을 대체한다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: 'Evaluator는 생성형 AI 응답의 품질과 안전성을 평가할 수 있다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: 'Evaluator는 품질 문제가 발견되면 배포된 모델을 자동으로 재학습시킨다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. B. 아니요 / 2. A. 예 / 3. B. 아니요',
+        explanation: ['Evaluator는 응답의 품질과 안전성을 측정·평가하는 도구입니다. 토큰 제한을 대체하거나 모델을 자동 재학습시키지는 않습니다.']
+      },
+      {
+        id: 'm2-39', module: 'm2', num: '문제 39',
+        question: '다음 문장을 완성하세요: Microsoft Foundry에서 여러 공급자의 모델을 비교하고 배포하는 데 사용되는 위치는 다음과 같습니다:',
+        options: ['A. Model catalog', 'B. Monitor page', 'C. Service endpoints page', 'D. Solution templates page'],
+        answer: 'A. Model catalog',
+        explanation: ['여러 공급자의 모델을 둘러보고 비교한 뒤 배포까지 시작할 수 있는 장소가 Model catalog입니다.']
+      },
+      {
+        id: 'm2-40', module: 'm2', num: '문제 40',
+        question: '생성형 AI 솔루션을 위해 대규모 언어 모델의 예상 비용과 성능을 비교하고 싶습니다. Microsoft Foundry 포털에서 어떤 기능을 사용해야 합니까?',
+        options: ['A. Compliance', 'B. Evaluator catalog', 'C. Tools', 'D. Model leaderboard'],
+        answer: 'D. Model leaderboard',
+        explanation: ['여러 LLM의 벤치마크 점수, 품질, 예상 비용을 나란히 놓고 비교할 때 사용하는 기능이 Model leaderboard입니다.']
+      },
+
+      // ==================== 모듈 3. 자연어 처리(NLP) (10문제) ====================
+      {
+        id: 'm3-1', module: 'm3', num: '문제 1',
+        question: '전자 메일에서 사람, 조직 및 위치를 식별해야 합니다. 어떤 Azure Language 기능을 사용해야 합니까?',
+        options: ['A. 감정 분석', 'B. 핵심 구 추출', 'C. 명명된 엔터티 인식', 'D. 요약'],
+        answer: 'C. 명명된 엔터티 인식',
+        explanation: ['명명된 엔터티 인식(NER)은 텍스트에서 사람, 조직, 위치와 같은 엔터티를 찾아 범주화합니다.']
+      },
+      {
+        id: 'm3-2', module: 'm3', num: '문제 2',
+        question: '에이전트가 Azure Language의 텍스트 분석 기능을 도구로 호출하게 하려면 [선택]을 연결합니다.',
+        options: ['A. Azure AI Search 인덱스', 'B. Foundry 모델 배포', 'C. Azure Language MCP 서버', 'D. Azure Speech 리소스'],
+        answer: 'C. Azure Language MCP 서버',
+        explanation: ['MCP 서버는 에이전트가 외부 서비스의 기능을 표준화된 도구로 검색하고 호출할 수 있게 합니다.']
+      },
+      {
+        id: 'm3-3', module: 'm3', num: '문제 3',
+        question: '고객 설문 조사에서 반복적으로 언급된 주요 주제와 표현을 찾아야 합니다. 어떤 NLP 기능을 사용해야 합니까?',
+        options: ['A. 엔터티 인식', 'B. 언어 감지', 'C. 번역', 'D. 핵심 구 추출'],
+        answer: 'D. 핵심 구 추출',
+        explanation: ['핵심 구 추출은 자유 형식 텍스트에서 중요한 개념과 대표 구를 식별해 주요 내용을 빠르게 파악하게 합니다.']
+      },
+      {
+        id: 'm3-4', module: 'm3', num: '문제 4',
+        question: '텍스트에서 날짜, 수량 및 위치를 추출해야 합니다. 어떤 Azure Language 기능을 사용해야 합니까?',
+        options: ['A. 핵심 구 추출', 'B. 언어 감지', 'C. 명명된 엔터티 인식', 'D. 감정 분석'],
+        answer: 'C. 명명된 엔터티 인식',
+        explanation: ['명명된 엔터티 인식은 위치뿐 아니라 날짜·시간, 수량 등 구조화 가능한 범주를 식별합니다.']
+      },
+      {
+        id: 'm3-5', module: 'm3', num: '문제 5',
+        question: '주문을 받고, 문서에서 제품을 검색하고, 주문 상태를 알려 주는 챗봇은 어떤 NLP 기능을 중심으로 사용합니까?',
+        options: ['A. 감정 분석', 'B. 명명된 엔터티 인식', 'C. 번역', 'D. 대화형 언어 이해'],
+        answer: 'D. 대화형 언어 이해',
+        explanation: ['챗봇은 사용자의 의도와 필요한 정보를 파악해 여러 작업을 수행해야 하므로 대화형 언어 이해가 핵심입니다.']
+      },
+      {
+        id: 'm3-6', module: 'm3', num: '문제 6',
+        question: '챗봇에게 비가 올지 질문하고 일기 예보를 제공받는 상호 작용은 [선택]입니다.',
+        options: ['A. Computer Vision의 예', 'B. 자연어 처리의 예', 'C. 예측의 예'],
+        answer: 'B. 자연어 처리의 예',
+        explanation: ['사용자가 자연어로 질문하고 챗봇이 언어를 이해해 답하는 상호 작용은 자연어 처리의 예입니다.']
+      },
+      {
+        id: 'm3-7', module: 'm3', num: '문제 7',
+        question: '자연어 처리를 사용하여 [선택]',
+        options: ['A. 전자 메일 메시지를 업무 관련 또는 개인 메시지로 분류할 수 있습니다.', 'B. 미래의 렌터카 수를 예측할 수 있습니다.', 'C. 어떤 웹 사이트 방문자가 거래할지 예측할 수 있습니다.', 'D. 극심한 고온이 감지되면 공장 프로세스를 중지할 수 있습니다.'],
+        answer: 'A. 전자 메일 메시지를 업무 관련 또는 개인 메시지로 분류할 수 있습니다.',
+        explanation: ['전자 메일의 텍스트 내용을 이해하고 범주를 지정하는 것은 자연어 분류 작업입니다.']
+      },
+      {
+        id: 'm3-8', module: 'm3', num: '문제 8',
+        question: '고객 리뷰를 영어로 저장하고 각 사용자의 지리적 위치에 맞는 언어로 제공해야 합니다. 어떤 자연어 처리 워크로드를 사용해야 합니까?',
+        options: ['A. 핵심 구 추출', 'B. 음성 인식', 'C. 번역', 'D. 언어 모델링'],
+        answer: 'C. 번역',
+        explanation: ['저장된 영어 리뷰를 사용자가 원하는 다른 언어로 변환하는 작업은 기계 번역 워크로드입니다.']
+      },
+      {
+        id: 'm3-9', module: 'm3', num: '문제 9',
+        question: 'Azure Language SDK를 사용하여 고객 의견을 요약하는 Python 애플리케이션을 개발해야 합니다. 어떤 패키지를 설치해야 합니까?',
+        options: ['A. azure-ai-translation-text', 'B. azure-ai-textanalytics', 'C. azure-search-documents', 'D. langchain'],
+        answer: 'B. azure-ai-textanalytics',
+        explanation: ['Azure Language의 텍스트 분석 기능을 Python에서 사용하려면 azure-ai-textanalytics 패키지를 설치합니다.']
+      },
+      {
+        id: 'm3-10', module: 'm3', num: '문제 10',
+        question: '고객 지원 이메일에서 사람, 조직, 위치에 대한 언급을 자동으로 식별하려면 어떤 기법을 사용해야 합니까?',
+        options: ['A. 개체명 인식(NER)', 'B. 핵심 구 추출', 'C. 감정 분석', 'D. 요약'],
+        answer: 'A. 개체명 인식(NER)',
+        explanation: ['이메일 속에서 사람 이름, 회사 이름, 지역처럼 이름이 붙은 대상을 찾아 분류하는 기술이 개체명 인식(NER)입니다.', '오답 노트: 핵심 구 추출은 주요 주제, 감정 분석은 긍정/부정 어조, 요약은 긴 글을 짧게 줄이는 기능입니다.']
+      },
+
+      // ==================== 모듈 4. 음성 AI (15문제) ====================
+      {
+        id: 'm4-1', module: 'm4', num: '문제 1',
+        question: '녹음된 음성을 텍스트로 변환한 후, 변환된 응답을 소리 내어 읽어 주는 애플리케이션을 개발해야 합니다. 다음 중 어떤 서비스를 사용해야 합니까?',
+        options: ['A. Foundry Tools의 Azure Document Intelligence', 'B. Foundry Tools의 Azure Speech', 'C. Foundry Tools의 Azure Language', 'D. Foundry Tools의 Azure Translator'],
+        answer: 'B. Foundry Tools의 Azure Speech',
+        explanation: ['Azure Speech는 음성 인식으로 녹음된 음성을 텍스트로 변환하고, 음성 합성으로 텍스트 응답을 다시 소리 내어 읽을 수 있습니다.']
+      },
+      {
+        id: 'm4-2', module: 'm4', num: '문제 2',
+        question: 'Azure Speech 기능에 대한 각 문장이 맞으면 예, 틀리면 아니요를 선택하십시오.',
+        subItems: [
+          { num: '1.', text: '일괄 대화 전사를 사용하려면 실시간 마이크 입력이 필요합니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: 'Azure Speech는 오디오를 녹음하면서 비디오 프레임의 개체를 검색하고 레이블을 지정합니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '음성 번역은 음성 오디오를 다른 언어의 텍스트로 번역할 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. B. 아니요 / 2. B. 아니요 / 3. A. 예',
+        explanation: ['일괄 전사는 저장된 오디오 파일을 처리하므로 실시간 마이크가 필요하지 않습니다. 비디오 개체 탐지는 Speech 기능이 아닙니다.']
+      },
+      {
+        id: 'm4-3', module: 'm4', num: '문제 3',
+        question: '작성된 고객 알림을 자연스러운 음성 오디오로 변환해야 합니다. 무엇을 사용해야 합니까?',
+        options: ['A. 음성 합성', 'B. 음성 번역', 'C. 음성 인식', 'D. 화자 인식'],
+        answer: 'A. 음성 합성',
+        explanation: ['텍스트를 사람의 음성처럼 들리는 오디오로 변환하는 기능은 음성 합성(Text to Speech)입니다.']
+      },
+      {
+        id: 'm4-4', module: 'm4', num: '문제 4',
+        question: 'Voice Live에 대한 각 문장을 평가하십시오.',
+        subItems: [
+          { num: '1.', text: 'Voice Live는 전사된 텍스트만 반환합니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: 'Voice Live를 사용하려면 음성 인식과 음성 합성을 별도로 구현해야 합니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: 'Voice Live는 음성 인식, 추론 및 음성 합성을 하나의 대화형 경험으로 결합합니다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. B. 아니요 / 2. B. 아니요 / 3. A. 예',
+        explanation: ['Voice Live는 실시간 음성 대화를 위해 음성 입력 인식, 모델 추론, 음성 출력을 하나로 통합합니다.']
+      },
+      {
+        id: 'm4-5', module: 'm4', num: '문제 5',
+        question: 'Azure Speech SDK를 사용해 합성된 음성을 output.wav 파일에 저장하려면 audio_config를 어떻게 만들어야 합니까?',
+        options: ['A. speechsdk.audio.AudioOutputConfig(filename="output.wav")', 'B. speechsdk.audio.AudioOutputConfig(stream)', 'C. speechsdk.audio.AudioStreamFormat(filename="output.wav")'],
+        answer: 'A. speechsdk.audio.AudioOutputConfig(filename="output.wav")',
+        explanation: ['AudioOutputConfig의 filename 매개 변수에 출력 파일 경로를 지정하면 합성 오디오를 해당 WAV 파일로 기록할 수 있습니다.']
+      },
+      {
+        id: 'm4-6', module: 'm4', num: '문제 6',
+        question: '각 Azure Speech 도구를 가장 적절한 설명과 연결하십시오.',
+        subItems: [
+          { num: '1.', text: '음성 인식', choices: [['A.', '텍스트에서 엔터티 추출'], ['B.', '음성 출력 생성'], ['C.', '음성 입력 기록 및 전사'], ['D.', '음성 입력을 다른 언어로 번역']] },
+          { num: '2.', text: '음성 합성', choices: [['A.', '텍스트에서 엔터티 추출'], ['B.', '음성 출력 생성'], ['C.', '음성 입력 기록 및 전사'], ['D.', '음성 입력을 다른 언어로 번역']] }
+        ],
+        answer: '1. C. 음성 입력 기록 및 전사\n2. B. 음성 출력 생성',
+        explanation: ['음성 인식은 말한 내용을 받아 텍스트로 전사하고, 음성 합성은 텍스트에서 음성 출력을 생성합니다.']
+      },
+      {
+        id: 'm4-7', module: 'm4', num: '문제 7',
+        question: '[선택]은(는) 음성 인식의 예입니다.',
+        options: ['A. 음성 인식 보안 키 시스템', 'B. 비디오 녹화용 오디오 해설 생성', 'C. 비디오 녹화용 캡션 생성', 'D. 비디오 대본의 핵심 구 확인'],
+        answer: 'C. 비디오 녹화용 캡션 생성',
+        explanation: ['비디오의 말소리를 텍스트 캡션으로 변환하는 것은 Speech-to-text, 즉 음성 인식입니다.']
+      },
+      {
+        id: 'm4-8', module: 'm4', num: '문제 8',
+        question: '통화 오디오를 처리하는 Azure AI 서비스에 대한 각 문장을 평가하십시오.',
+        subItems: [
+          { num: '1.', text: 'Azure Speech를 사용하여 통화 내용을 텍스트로 기록할 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: 'Azure Language를 사용하여 통화 내용 기록에서 주요 엔터티를 추출할 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: 'Azure Speech를 사용하여 통화 오디오를 다른 언어로 번역할 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. A. 예 / 2. A. 예 / 3. A. 예',
+        explanation: ['Speech는 통화 전사와 음성 번역을 지원하며, 전사된 텍스트는 Azure Language로 엔터티를 추출할 수 있습니다.']
+      },
+      {
+        id: 'm4-9', module: 'm4', num: '문제 9',
+        question: 'Azure Speech로 기본 마이크의 음성을 지속적으로 전사하려면 어떤 Python 클래스를 사용해야 합니까?',
+        options: ['A. SpeechConfig', 'B. SpeechSynthesizer', 'C. AudioOutputConfig', 'D. SpeechRecognizer'],
+        answer: 'D. SpeechRecognizer',
+        explanation: ['SpeechRecognizer는 마이크 같은 오디오 입력에서 음성을 인식하고 텍스트로 변환합니다.']
+      },
+      {
+        id: 'm4-10', module: 'm4', num: '문제 10',
+        question: 'Azure Speech SDK를 사용하여 실시간 음성 대화를 지원하는 Python 애플리케이션을 개발하고 있습니다. Azure Speech 서비스에 대한 연결을 구성하려면 어떤 Azure Speech 클래스를 사용해야 합니까?',
+        options: ['A. AudioOutputConfig', 'B. SpeechSynthesizer', 'C. AudioConfig', 'D. SpeechConfig'],
+        answer: 'D. SpeechConfig',
+        explanation: ['SpeechConfig는 구독 키와 서비스 지역(또는 주소)을 지정해 앱이 Azure Speech 서비스와 통신할 수 있게 만들어주는 설정 객체입니다.', '오답 노트: AudioOutputConfig는 출력 경로, SpeechSynthesizer는 음성 합성, AudioConfig는 입출력 장치 설정입니다.']
+      },
+      {
+        id: 'm4-11', module: 'm4', num: '문제 11',
+        question: 'Voice Live에 대한 다음 각 문장에 대해, 문장이 참이면 예를, 그렇지 않으면 아니오를 선택하세요.',
+        subItems: [
+          { num: '1.', text: 'Voice Live는 전사된 텍스트만 반환한다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: 'Voice Live를 사용할 때는 음성 인식과 음성 합성을 별도로 구현해야 한다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: 'Voice Live는 음성 인식, 추론, 음성 합성을 하나의 대화형 경험으로 결합한다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. B. 아니요 / 2. B. 아니요 / 3. A. 예',
+        explanation: ['Voice Live는 음성 인식, 모델 추론, 음성 합성 세 단계를 하나로 이어붙인 실시간 대화 서비스입니다.']
+      },
+      {
+        id: 'm4-12', module: 'm4', num: '문제 12',
+        question: '한 번의 음성 명령을 수신하여 텍스트로 변환하려면 어떤 메서드를 사용해야 합니까?',
+        options: ['A. recognizer.recognize_once()', 'B. recognizer.speak_text_async("Ready")', 'C. recognizer.start_continuous_recognition()', 'D. recognizer.start_keyword_recognition()'],
+        answer: 'A. recognizer.recognize_once()',
+        explanation: ['사용자가 짧게 한 문장을 말하면 인식하고 결과를 돌려준 뒤 멈추는 명령이 recognize_once()입니다.']
+      },
+      {
+        id: 'm4-13', module: 'm4', num: '문제 13',
+        question: '합성된 음성을 WAV 파일로 저장하려면 어떤 구성을 사용해야 합니까?',
+        options: ['A. AudioOutputConfig(filename="output.wav")', 'B. AudioOutputConfig(stream)', 'C. AudioStreamFormat(wave_stream_format=AudioStreamWaveFormat.PCM)'],
+        answer: 'A. AudioOutputConfig(filename="output.wav")',
+        explanation: ['AudioOutputConfig(filename="output.wav")처럼 파일 이름을 지정하면 합성된 음성이 해당 파일에 기록됩니다.']
+      },
+      {
+        id: 'm4-14', module: 'm4', num: '문제 14',
+        question: '전화 시스템에서 재생할 수 있도록 작성된 고객 알림을 자연스러운 오디오로 변환하는 기능은 무엇입니까?',
+        options: ['A. 음성 인식', 'B. 음성 합성', 'C. 화자 인식', 'D. 음성 번역'],
+        answer: 'B. 음성 합성',
+        explanation: ['글로 써진 알림 문구를 자연스러운 목소리로 바꿔주는 기능이 음성 합성(Text to Speech)입니다.']
+      },
+      {
+        id: 'm4-15', module: 'm4', num: '문제 15',
+        question: 'Azure Storage에 여러 언어로 된 수천 개의 고객 지원 통화 녹음이 저장되어 있습니다. 모든 녹음에 대한 텍스트 전사본을 생성하려면 어떤 기능을 사용해야 합니까?',
+        options: ['A. speech to text batch transcription', 'B. speech to text real-time transcription', 'C. text to speech', 'D. speech translation'],
+        answer: 'A. speech to text batch transcription',
+        explanation: ['이미 저장된 대량의 녹음 파일을 비동기적으로 한꺼번에 텍스트로 바꾸는 기능이 speech to text batch transcription입니다.']
+      },
+
+      // ==================== 모듈 5. 컴퓨터 비전 (23문제) ====================
+      {
+        id: 'm5-1', module: 'm5', num: '문제 1',
+        question: '비디오 피드를 기반으로 특정 영역에 있는 동물의 수를 계산하는 작업은 [선택] 워크로드입니다.',
+        options: ['A. 예측', 'B. Computer Vision', 'C. 지식 마이닝'],
+        answer: 'B. Computer Vision',
+        explanation: ['비디오 프레임에서 동물을 탐지하고 개수를 세는 작업은 이미지·비디오를 분석하는 Computer Vision 워크로드입니다.']
+      },
+      {
+        id: 'm5-2', module: 'm5', num: '문제 2',
+        question: '이미지에 포함된 인쇄 또는 필기 텍스트를 추출해야 합니다. 무엇을 사용해야 합니까?',
+        options: ['A. 이미지 설명', 'B. 텍스트 분석', 'C. 개체 감지', 'D. OCR'],
+        answer: 'D. OCR',
+        explanation: ['OCR(광학 문자 인식)은 이미지나 스캔 문서에서 문자를 감지하고 기계가 처리할 수 있는 텍스트로 변환합니다.']
+      },
+      {
+        id: 'm5-3', module: 'm5', num: '문제 3',
+        question: '다음 중 Azure Vision을 사용하기에 가장 적합한 작업은 무엇입니까?',
+        options: ['A. 교육 비디오에 사용할 썸네일 만들기', 'B. 손으로 쓴 편지에서 구조화된 필드 추출', 'C. 설문 조사에서 핵심 구 추출', 'D. 라이브 스트림 음성 번역'],
+        answer: 'A. 교육 비디오에 사용할 썸네일 만들기',
+        explanation: ['Azure Vision은 이미지의 관심 영역을 분석해 스마트 자르기 또는 썸네일 생성 같은 시각 처리 작업을 수행할 수 있습니다.']
+      },
+      {
+        id: 'm5-4', module: 'm5', num: '문제 4',
+        question: '이미지를 포함하는 프롬프트에 대한 각 문장을 평가하십시오.',
+        subItems: [
+          { num: '1.', text: '이미지 프롬프트를 처리하려면 비전 입력을 지원하는 다중 모달 모델이 필요합니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: '플레이그라운드에서는 로컬 이미지를 업로드하거나 접근 가능한 이미지 URL을 사용할 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '지원되는 다중 모달 모델은 하나의 프롬프트에서 여러 이미지를 해석할 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. A. 예 / 2. A. 예 / 3. A. 예',
+        explanation: ['이미지 입력은 비전 기능을 지원하는 다중 모달 모델이 처리하며, 업로드·URL·여러 이미지 첨부를 지원합니다.']
+      },
+      {
+        id: 'm5-5', module: 'm5', num: '문제 5',
+        question: '하나의 요청에서 이미지와 텍스트를 함께 보내 비전 지원 GPT 모델의 응답을 받아야 합니다. 어떤 API를 사용해야 합니까?',
+        options: ['A. Speech-to-text REST API', 'B. Azure OpenAI 이미지 생성 API', 'C. Azure OpenAI Responses API', 'D. Image Analysis REST API'],
+        answer: 'C. Azure OpenAI Responses API',
+        explanation: ['Responses API는 지원되는 다중 모달 모델에 텍스트와 이미지 입력을 함께 제공하고 생성된 응답을 받을 수 있습니다.']
+      },
+      {
+        id: 'm5-6', module: 'm5', num: '문제 6',
+        question: '다중 모달 프롬프트와 Responses API에 대한 각 문장을 평가하십시오.',
+        subItems: [
+          { num: '1.', text: '플레이그라운드에서 로컬 이미지와 텍스트를 같은 메시지에 포함할 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: 'Responses API의 이미지 입력은 Base64 데이터만 지원합니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '이미지 프롬프트는 애플리케이션 계층에서 처리되므로 텍스트 전용 모델을 배포해도 됩니다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. A. 예 / 2. B. 아니요 / 3. B. 아니요',
+        explanation: ['Responses API는 Base64 외에도 URL·파일 입력 방식을 지원하며, 모델 자체가 비전 입력을 지원해야 합니다.']
+      },
+      {
+        id: 'm5-7', module: 'm5', num: '문제 7',
+        question: '로컬 JPEG 이미지를 Responses API 요청의 데이터 URL로 포함하려면 어떤 형식을 사용해야 합니까?',
+        options: ['A. data:image/jpeg;base64,<base64_encoded_data>', 'B. C:\\images\\photo.jpg', 'C. https://app.notion.com', 'D. https://storage.example.com/photo.jpg'],
+        answer: 'A. data:image/jpeg;base64,<base64_encoded_data>',
+        explanation: ['로컬 바이너리를 직접 포함할 때는 MIME 형식과 base64 인코딩을 지정한 data URL을 사용합니다.']
+      },
+      {
+        id: 'm5-8', module: 'm5', num: '문제 8',
+        question: '다음과 같은 REST API 요청을 처리하는 데 사용해야 하는 Azure OpenAI 모델은 무엇입니까?',
+        code: 'body = {\n  "prompt": "A polar bear on the beach holding an icecream",\n  "size": "1024x1024",\n  "n": 1,\n  "style": "vivid"\n}',
+        options: ['A. DALL-E', 'B. Codex', 'C. GPT-4.1', 'D. Whisper'],
+        answer: 'A. DALL-E',
+        explanation: ['prompt, size, n, style은 모두 텍스트 설명으로 이미지를 생성하는 DALL-E API의 매개 변수입니다.']
+      },
+      {
+        id: 'm5-9', module: 'm5', num: '문제 9',
+        question: 'Microsoft Foundry에 배포된 다중 모달 모델이 있습니다. 모델을 구성하여 이미지를 분석하고 이미지의 서면 요약과 오디오 요약을 모두 제공해야 합니다. 해당 모델에 보내야 하는 최소 사용자 프롬프트 수는 몇 개입니까?',
+        options: ['A. 1', 'B. 2', 'C. 3', 'D. 4'],
+        answer: 'A. 1',
+        explanation: ['하나의 사용자 프롬프트에서 이미지 분석과 함께 서면 요약 및 오디오 요약을 모두 요청할 수 있습니다.']
+      },
+      {
+        id: 'm5-10', module: 'm5', num: '문제 10',
+        question: 'Foundry Tools의 이미지 분석 기능에 대한 각 문장을 평가하십시오.',
+        subItems: [
+          { num: '1.', text: 'OCR을 수행하여 이미지 속 텍스트를 읽을 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: '이미지에 대한 캡션과 설명 태그를 생성할 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '주요 목적은 텍스트 프롬프트에서 새로운 이미지를 생성하는 것입니다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. A. 예 / 2. A. 예 / 3. B. 아니요',
+        explanation: ['이미지 분석은 OCR, 캡션, 태그 등 기존 이미지 이해 기능을 제공합니다. 새 이미지를 만드는 것은 이미지 생성 모델입니다.']
+      },
+      {
+        id: 'm5-11', module: 'm5', num: '문제 11',
+        question: 'Microsoft Foundry에서 비전 기반 GPT 모델을 배포한 후 애플리케이션의 요청을 [선택]로 보내도록 구성할 수 있습니다.',
+        options: ['A. 해당 모델의 엔드포인트', 'B. 해당 모델의 평가 파이프라인', 'C. Foundry 플레이그라운드', 'D. 해당 모델의 학습 데이터 집합'],
+        answer: 'A. 해당 모델의 엔드포인트',
+        explanation: ['애플리케이션의 추론 요청은 배포된 모델이 제공하는 엔드포인트로 전송합니다.']
+      },
+      {
+        id: 'm5-12', module: 'm5', num: '문제 12',
+        question: 'OpenAI Responses API와 비전 기반 모델을 사용할 때 요청에 로컬 이미지를 포함하기 위한 적절한 형태는 [선택]입니다.',
+        options: ['A. Base64 인코딩 이미지 데이터', 'B. CSV 파일 첨부', 'C. MP4 비디오 스트림', 'D. SAS 토큰만 단독 제공'],
+        answer: 'A. Base64 인코딩 이미지 데이터',
+        explanation: ['로컬 이미지는 MIME 형식과 Base64 데이터를 포함한 데이터 URI로 요청에 넣을 수 있습니다.']
+      },
+      {
+        id: 'm5-13', module: 'm5', num: '문제 13',
+        question: '비전 기반 모델에 텍스트와 이미지 URL을 함께 보내면서 요청 횟수를 최소화해야 합니다. 어떤 메시지 구조를 사용해야 합니까?',
+        options: ['A. 텍스트만 포함한 시스템 메시지와 별도 이미지 요청', 'B. 텍스트만 포함한 사용자 메시지와 별도 이미지 요청', 'C. 콘텐츠 배열에 텍스트 항목과 이미지 항목을 모두 포함한 사용자 메시지', 'D. 콘텐츠 배열에 텍스트와 이미지를 포함한 시스템 메시지'],
+        answer: 'C. 콘텐츠 배열에 텍스트 항목과 이미지 항목을 모두 포함한 사용자 메시지',
+        explanation: ['사용자 메시지의 content 배열에 input_text와 input_image 항목을 함께 넣으면 한 번의 요청으로 전달할 수 있습니다.']
+      },
+      {
+        id: 'm5-14', module: 'm5', num: '문제 14',
+        question: '비전 기능을 지원하는 모델과 함께 OpenAI Responses API를 사용할 때, 요청에 로컬 이미지를 포함하려면 다음 중 어떤 형태로 제공해야 합니까?',
+        options: ['A. base64로 인코딩된 이미지 데이터', 'B. CSV 파일 첨부', 'C. MP4 동영상 스트림', 'D. 공유 액세스 서명(SAS) 토큰'],
+        answer: 'A. base64로 인코딩된 이미지 데이터',
+        explanation: ['이미지의 실제 픽셀 데이터를 문자열로 바꾸는 base64 인코딩을 사용해 요청 안에 직접 담습니다.', '오답 노트: SAS 토큰은 접근 권한 열쇠일 뿐 이미지 데이터 자체가 아닙니다.']
+      },
+      {
+        id: 'm5-15', module: 'm5', num: '문제 15',
+        question: '사용자가 제공한 설명으로부터 새로운 제품 이미지를 만드는 AI 워크로드는 무엇입니까?',
+        options: ['A. 이미지 분석', 'B. 이미지 생성', 'C. 객체 감지', 'D. OCR'],
+        answer: 'B. 이미지 생성',
+        explanation: ['설명을 바탕으로 세상에 없던 새로운 이미지를 만들어내는 작업은 이미지 생성입니다.']
+      },
+      {
+        id: 'm5-16', module: 'm5', num: '문제 16',
+        question: '스캔한 문서와 이미지에서 텍스트를 감지하고 읽는 정보 추출 솔루션은 어떤 기술에 의존합니까?',
+        options: ['A. 컴퓨터 비전', 'B. 이미지 생성', 'C. 감정 분석', 'D. 음성 합성'],
+        answer: 'A. 컴퓨터 비전',
+        explanation: ['OCR은 이미지 속 픽셀 패턴을 분석해 문자 모양을 알아보는 기술이므로 근본 기술 분야는 컴퓨터 비전입니다.']
+      },
+      {
+        id: 'm5-17', module: 'm5', num: '문제 17',
+        question: '비전 기능을 지원하는 모델에 텍스트와 이미지 URL을 하나의 요청으로 보내려면 어떤 구조를 사용해야 합니까?',
+        options: ['A. system 메시지의 content에 텍스트와 이미지를 모두 포함한다.', 'B. 텍스트는 system 메시지에 넣고 이미지는 별도 요청으로 보낸다.', 'C. 텍스트는 user 메시지에 넣고 이미지는 별도 요청으로 보낸다.', 'D. user 메시지의 content 배열에 텍스트와 이미지를 모두 포함한다.'],
+        answer: 'D. user 메시지의 content 배열에 텍스트와 이미지를 모두 포함한다.',
+        explanation: ['같은 user 메시지 안의 content 배열에 input_text와 input_image를 함께 넣어 한 번에 보냅니다.']
+      },
+      {
+        id: 'm5-18', module: 'm5', num: '문제 18',
+        question: '멀티모달 입력에 대한 다음 각 문장에 대해, 문장이 참이면 예를, 그렇지 않으면 아니오를 선택하세요.',
+        subItems: [
+          { num: '1.', text: 'Foundry 플레이그라운드에서는 로컬 이미지와 텍스트를 같은 메시지로 보낼 수 있다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: 'Responses API에서 이미지는 base64 데이터로만 제공할 수 있다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '이미지 프롬프트를 사용하려면 텍스트 전용 모델을 배포해야 한다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. A. 예 / 2. B. 아니요 / 3. B. 아니요',
+        explanation: ['Responses API는 base64 외에도 공개 URL 등으로 제공할 수 있으며, 반드시 비전 지원 모델을 배포해야 합니다.']
+      },
+      {
+        id: 'm5-19', module: 'm5', num: '문제 19',
+        question: 'Responses API 요청에서 두 가지 콘텐츠 항목 유형을 완성하세요.',
+        subItems: [
+          { num: '1.', text: '{"type": " [선택] ", "text": "What is in this image?"}', choices: [['A.', 'input_image'], ['B.', 'input_text'], ['C.', 'input_url'], ['D.', 'output_image'], ['E.', 'output_text']] },
+          { num: '2.', text: '{"type": " [선택] ", "image_url": image_url}', choices: [['A.', 'input_image'], ['B.', 'input_text'], ['C.', 'input_url'], ['D.', 'output_image'], ['E.', 'output_text']] }
+        ],
+        answer: '1. B. input_text\n2. A. input_image',
+        explanation: ['사용자 메시지 안에서 텍스트에는 input_text, 이미지에는 input_image라는 type을 사용합니다.']
+      },
+      {
+        id: 'm5-20', module: 'm5', num: '문제 20',
+        question: '비전 기능을 지원하는 모델이 이미지를 분석할 수 있도록 제공할 수 있는 두 가지 형식은 무엇입니까? (두 개 선택)',
+        options: ['A. base64로 인코딩된 이미지 데이터 문자열', 'B. 이미지를 설명하는 JSON 문서', 'C. UTF-8 텍스트 설명', 'D. 공개적으로 액세스 가능한 이미지 URL'],
+        answer: 'A, D',
+        explanation: ['실제 이미지를 전달하는 방법은 공개 URL을 알려주거나 로컬 이미지를 base64 데이터 문자열로 실어 보내는 것입니다.']
+      },
+      {
+        id: 'm5-21', module: 'm5', num: '문제 21',
+        question: '다음 문장을 완성하세요: 비전 기능을 지원하는 GPT 모델을 배포한 후, 애플리케이션이 요청을 보내도록 구성할 수 있는 대상은 다음과 같습니다:',
+        options: ['A. 모델의 엔드포인트', 'B. 모델의 평가 파이프라인', 'C. Foundry playground', 'D. 모델의 학습 데이터셋'],
+        answer: 'A. 모델의 엔드포인트',
+        explanation: ['배포된 모델에 실제 서비스 앱이 요청을 보내야 할 곳은 바로 그 모델의 엔드포인트(API 주소)입니다.']
+      },
+      {
+        id: 'm5-22', module: 'm5', num: '문제 22',
+        question: 'Responses API를 사용하여 비전 기능을 지원하는 모델에 이미지를 제공할 때 포함해야 하는 콘텐츠 항목 유형은 무엇입니까?',
+        options: ['A. image_generation', 'B. output_image', 'C. input_image', 'D. image_base64'],
+        answer: 'C. input_image',
+        explanation: ['Responses API로 비전 모델에 이미지를 보낼 때 붙이는 type 이름표는 input_image입니다.']
+      },
+      {
+        id: 'm5-23', module: 'm5', num: '문제 23',
+        question: '요청에 로컬 JPEG 이미지를 바이너리 데이터로 포함할 때 image_url.url을 무엇으로 설정해야 합니까?',
+        options: ['A. data:image/jpeg;base64,<binary_image_data>', 'B. https://app.notion.com', 'C. C:\\images\\photo.jpg', 'D. 공개 Blob URL'],
+        answer: 'A. data:image/jpeg;base64,<binary_image_data>',
+        explanation: ['로컬 JPEG 파일을 바이너리로 직접 포함하려면 base64로 인코딩한 뒤 data:image/jpeg;base64, 접두사를 붙인 data URI로 만들어야 합니다.']
+      },
+
+      // ==================== 모듈 6. 정보 추출 (17문제) ====================
+      {
+        id: 'm6-1', module: 'm6', num: '문제 1',
+        question: 'Azure Content Understanding은 오디오 또는 비디오의 음성을 텍스트로 변환하기 위해 [선택]을 사용합니다.',
+        options: ['A. 화자 분할', 'B. 핵심 구 추출', 'C. 음성 합성', 'D. 대화 내용 기록(전사)'],
+        answer: 'D. 대화 내용 기록(전사)',
+        explanation: ['전사는 오디오·비디오의 말소리를 텍스트 콘텐츠로 변환합니다.']
+      },
+      {
+        id: 'm6-2', module: 'm6', num: '문제 2',
+        question: 'Azure Content Understanding에 대한 각 문장을 평가하십시오.',
+        subItems: [
+          { num: '1.', text: '분석 결과는 기본적으로 HTML 문서로 반환됩니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: '모든 REST 분석 요청은 같은 HTTP 응답에서 즉시 최종 결과를 반환합니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '문서, 이미지, 오디오 및 비디오에서 구조화된 출력을 추출할 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. B. 아니요 / 2. B. 아니요 / 3. A. 예',
+        explanation: ['Content Understanding은 구조화된 JSON 결과를 제공하며 일반 분석은 비동기 장기 실행 작업으로 상태를 폴링합니다.']
+      },
+      {
+        id: 'm6-3', module: 'm6', num: '문제 3',
+        question: 'Content Understanding REST API로 PDF 분석을 시작한 뒤 최종 결과를 얻으려면 다음에 무엇을 해야 합니까?',
+        options: ['A. begin_analyze 요청을 같은 파일에 반복 전송합니다.', 'B. 작업 상태가 Succeeded가 될 때까지 결과 URL을 폴링합니다.', 'C. 분석기 스키마를 GET 요청으로 다시 만듭니다.', 'D. OCR 결과를 수동으로 필드에 매핑합니다.'],
+        answer: 'B. 작업 상태가 Succeeded가 될 때까지 결과 URL을 폴링합니다.',
+        explanation: ['시작 응답에서 받은 작업 또는 결과 URL을 폴링하고 성공 상태가 되면 결과를 읽습니다.']
+      },
+      {
+        id: 'm6-4', module: 'm6', num: '문제 4',
+        question: 'Azure Content Understanding의 입력과 출력에 대한 각 문장을 평가하십시오.',
+        subItems: [
+          { num: '1.', text: 'PDF 파일만 분석할 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: '분석 결과를 JSON 형식으로 반환할 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: '문서와 양식에서 정의된 구조화 필드를 추출할 수 있습니다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. B. 아니요 / 2. A. 예 / 3. A. 예',
+        explanation: ['Content Understanding은 문서뿐 아니라 이미지, 오디오, 비디오를 처리하고 구조화된 JSON 필드를 반환합니다.']
+      },
+      {
+        id: 'm6-5', module: 'm6', num: '문제 5',
+        question: '다음 코드에서 장기 실행 분석 작업의 최종 결과를 가져오려면 빈칸에 무엇을 입력해야 합니까?',
+        code: 'poller = client.begin_analyze(...)\nresult = poller.[선택]()',
+        options: ['A. get_results', 'B. result', 'C. status', 'D. wait'],
+        answer: 'B. result',
+        explanation: ['Azure SDK의 장기 실행 작업 poller는 result()를 호출하면 완료될 때까지 기다린 뒤 최종 분석 결과를 반환합니다.']
+      },
+      {
+        id: 'm6-6', module: 'm6', num: '문제 6',
+        question: '다음 코드에서 invoiceAnalyzer 사용자 지정 분석기를 지정하려면 빈칸에 무엇을 입력해야 합니까?',
+        code: 'poller = client.begin_analyze(\n    [선택]="invoiceAnalyzer",\n    input_url=url\n)',
+        options: ['A. analyzer_id', 'B. extraction_type', 'C. model_name', 'D. schema_id'],
+        answer: 'A. analyzer_id',
+        explanation: ['begin_analyze 호출에서는 사용할 분석기 식별자를 analyzer_id 매개 변수로 지정합니다.']
+      },
+      {
+        id: 'm6-7', module: 'm6', num: '문제 7',
+        question: 'Azure Content Understanding으로 업로드된 비디오에서 구조화된 정보를 추출하려면 애플리케이션이 무엇을 호출해야 합니까?',
+        options: ['A. Azure Language 감정 분석', 'B. Content Understanding 분석 API', 'C. Azure Vision 이미지 분석 API', 'D. Azure OpenAI 채팅 API'],
+        answer: 'B. Content Understanding 분석 API',
+        explanation: ['Content Understanding 분석 API는 비디오를 비롯한 멀티모달 콘텐츠를 분석해 구조화된 결과를 생성합니다.']
+      },
+      {
+        id: 'm6-8', module: 'm6', num: '문제 8',
+        question: '정의된 스키마를 사용하여 청구서(인보이스)에서 중첩된 값을 포함한 구조화된 필드를 추출해야 합니다. 무엇을 사용해야 합니까?',
+        options: ['A. OCR 전용 파이프라인', 'B. Azure Speech 전사 워크플로', 'C. Azure Content Understanding 분석기', 'D. Azure AI Search'],
+        answer: 'C. Azure Content Understanding 분석기',
+        explanation: ['청구서에서 중첩된 정보까지 뽑아내려면 스키마 기반으로 문서를 분석해주는 Azure Content Understanding analyzer가 필요합니다.']
+      },
+      {
+        id: 'm6-9', module: 'm6', num: '문제 9',
+        question: 'Content Understanding 분석이 완료된 후 결과를 가져오려면 어떤 메서드를 사용해야 합니까?',
+        options: ['A. get_results', 'B. result', 'C. status', 'D. wait'],
+        answer: 'B. result',
+        explanation: ['poller의 result() 메서드를 호출하면 분석이 끝날 때까지 기다렸다가 최종 결과를 가져다줍니다.']
+      },
+      {
+        id: 'm6-10', module: 'm6', num: '문제 10',
+        question: '다음 문장을 완성하세요: 콘텐츠가 Azure Content Understanding에 제출되면 분석은 다음과 같이 수행됩니다:',
+        options: ['A. 동기적으로', 'B. 비동기적으로', 'C. 비구조화된 텍스트로만', 'D. OCR 전용 프로세스로'],
+        answer: 'B. 비동기적으로',
+        explanation: ['작업 접수증을 먼저 받고 끝날 때까지 상태를 확인하다가 결과를 가져오는 비동기적(Asynchronous) 방식으로 동작합니다.']
+      },
+      {
+        id: 'm6-11', module: 'm6', num: '문제 11',
+        question: 'Azure Content Understanding에 대한 다음 각 문장에 대해, 문장이 참이면 예를, 그렇지 않으면 아니오를 선택하세요.',
+        subItems: [
+          { num: '1.', text: 'Azure Content Understanding은 PDF 문서만 분석할 수 있다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '2.', text: 'Azure Content Understanding은 분석 결과를 JSON 형식으로 반환할 수 있다.', choices: [['A.', '예'], ['B.', '아니요']] },
+          { num: '3.', text: 'Azure Content Understanding은 OCR을 사용하여 문서와 양식에서 텍스트를 읽고 구조화된 필드를 추출할 수 있다.', choices: [['A.', '예'], ['B.', '아니요']] }
+        ],
+        answer: '1. B. 아니요 / 2. A. 예 / 3. A. 예',
+        explanation: ['PDF뿐 아니라 이미지, 오디오, 비디오까지 폭넓게 분석할 수 있으며 결과를 JSON 형식으로 반환합니다.']
+      },
+      {
+        id: 'm6-12', module: 'm6', num: '문제 12',
+        question: '다음 문장을 완성하세요: Azure Content Understanding으로 콘텐츠를 분석할 때, 추출할 필드를 정의하는 요소는 다음과 같습니다:',
+        options: ['A. 키워드 목록', 'B. OCR 전용 처리', 'C. schema', 'D. 동기식 API 호출'],
+        answer: 'C. schema',
+        explanation: ['어떤 필드를 어떤 형식으로 추출할지, 중첩 구조는 어떻게 할지 정의하는 설계도가 schema(스키마)입니다.']
+      },
+      {
+        id: 'm6-13', module: 'm6', num: '문제 13',
+        question: 'Azure Content Understanding으로 음성 메시지 녹음을 처리할 때 오디오를 텍스트로 변환하는 기능은 무엇입니까?',
+        options: ['A. 핵심 구 추출', 'B. transcription', 'C. Voice Live', 'D. OCR'],
+        answer: 'B. transcription',
+        explanation: ['음성 메시지 속 말소리를 글자로 바꾸는 작업을 transcription(전사)이라고 합니다.']
+      },
+      {
+        id: 'm6-14', module: 'm6', num: '문제 14',
+        question: '음성 메시지 녹음에서 전사문과 구조화된 정보를 추출하려면 어떤 analyzer를 사용해야 합니까?',
+        options: ['A. 문서 분석기', 'B. 동영상 분석기', 'C. 오디오 분석기', 'D. 이미지 분석기'],
+        answer: 'C. 오디오 분석기',
+        explanation: ['원본이 음성 메시지 녹음이므로 오디오라는 콘텐츠 형식에 맞는 오디오 분석기를 사용해야 합니다.']
+      },
+      {
+        id: 'm6-15', module: 'm6', num: '문제 15',
+        question: 'PDF를 분석하고 추출된 필드를 가져오려면 Python SDK에서 어떤 순서를 사용해야 합니까?',
+        options: ['A. analyze()를 호출하여 동기식 결과를 받는다.', 'B. 응답 헤더에서 결과를 읽는다.', 'C. Call begin_analyze(), and then call poller.result().', 'D. OCR을 실행하고 코드에서 필드를 수동으로 매핑한다.'],
+        answer: 'C. Call begin_analyze(), and then call poller.result().',
+        explanation: ['먼저 begin_analyze()로 분석을 시작해 poller를 받은 뒤, poller.result()를 호출하여 최종 결과를 가져옵니다.']
+      },
+      {
+        id: 'm6-16', module: 'm6', num: '문제 16',
+        question: '각 콘텐츠 유형에 해당하는 Azure Content Understanding analyzer를 아래 보기에서 선택하세요.',
+        subItems: [
+          { num: '1.', text: 'PDF 형식의 스캔한 송장', choices: [['A.', '오디오 분석기'], ['B.', '문서 분석기'], ['C.', '이미지 분석기'], ['D.', '동영상 분석기']] },
+          { num: '2.', text: 'WAV 형식의 음성 메시지 녹음', choices: [['A.', '오디오 분석기'], ['B.', '문서 분석기'], ['C.', '이미지 분석기'], ['D.', '동영상 분석기']] }
+        ],
+        answer: '1. B. 문서 분석기\n2. A. 오디오 분석기',
+        explanation: ['PDF 스캔 송장은 문서 분석기가, WAV 음성 메시지 녹음은 오디오 분석기가 적합합니다.']
+      },
+      {
+        id: 'm6-17', module: 'm6', num: '문제 17',
+        question: '송장에서 구조화된 데이터를 추출하기 위해 Azure Content Understanding을 사용하려면 무엇을 프로비저닝해야 합니까?',
+        options: ['A. Microsoft Foundry project', 'B. Azure OpenAI resource', 'C. Microsoft Foundry resource', 'D. Azure AI Search service'],
+        answer: 'C. Microsoft Foundry resource',
+        explanation: ['엔드포인트와 인증 정보를 제공하는 Microsoft Foundry resource를 먼저 프로비저닝해야 합니다.']
+      }
+    ];
+
+    const STORAGE_KEY_QUESTIONS = 'ai901_custom_questions_v2';
+    const STORAGE_KEY_PROGRESS = 'ai901_flashcard_progress_v2';
+    const STORAGE_KEY_MODE = 'ai901_active_mode_v2';
+
+    let allQuestions = loadQuestions();
+    let progressMap = loadProgress();
+    let activeModuleId = loadActiveMode();
+    let currentQuestionId = null;
+
+    function loadQuestions() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_QUESTIONS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+    }
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_PROGRESS);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {};
+    }
+
+    function loadActiveMode() {
+      try {
+        const m = localStorage.getItem(STORAGE_KEY_MODE);
+        if (m && MODULE_META.some(item => item.id === m)) return m;
+      } catch (e) {}
+      return 'all';
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(progressMap));
+      } catch (e) {}
+    }
+
+    function saveActiveMode() {
+      try {
+        localStorage.setItem(STORAGE_KEY_MODE, activeModuleId);
+      } catch (e) {}
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function getQuestionsForModule(modId) {
+      if (modId === 'all') return allQuestions;
+      return allQuestions.filter(q => q.module === modId);
+    }
+
+    function ensureModuleState(modId) {
+      const modQuestions = getQuestionsForModule(modId);
+      const validIds = new Set(modQuestions.map(q => q.id));
+      let st = progressMap[modId];
+      if (!st || !Array.isArray(st.queue) || !Array.isArray(st.cleared)) {
+        st = {
+          queue: shuffle(modQuestions.map(q => q.id)),
+          cleared: [],
+          retryCounts: {}
+        };
+        progressMap[modId] = st;
+        saveProgress();
+        return st;
+      }
+      st.queue = st.queue.filter(id => validIds.has(id));
+      st.cleared = st.cleared.filter(id => validIds.has(id));
+      const seen = new Set([...st.queue, ...st.cleared]);
+      modQuestions.forEach(q => {
+        if (!seen.has(q.id)) st.queue.push(q.id);
+      });
+      if (!st.retryCounts) st.retryCounts = {};
+      saveProgress();
+      return st;
+    }
+
+    function renderModeTabs() {
+      const container = document.getElementById('mode-tabs');
+      container.innerHTML = '';
+
+      MODULE_META.forEach(meta => {
+        const count = getQuestionsForModule(meta.id).length;
+        const st = ensureModuleState(meta.id);
+        const isActive = meta.id === activeModuleId;
+        const isDone = count > 0 && st.cleared.length === count;
+
+        const btn = document.createElement('button');
+        btn.onclick = () => switchMode(meta.id);
+        btn.className = `tap-btn shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center gap-1.5 ${
+          isActive
+            ? 'bg-sky-600 text-white border-sky-700 shadow-sm'
+            : isDone
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+        }`;
+        btn.innerHTML = `<span>${meta.label}(${count})</span>${isDone ? '<span class="text-[11px]">✓</span>' : ''}`;
+        container.appendChild(btn);
+      });
+    }
+
+    function switchMode(modId) {
+      activeModuleId = modId;
+      saveActiveMode();
+      renderModeTabs();
+      renderCurrentCard();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function getModuleLabel(modId) {
+      const m = MODULE_META.find(item => item.id === modId);
+      return m ? m.label : modId;
+    }
+
+    function renderCurrentCard() {
+      const st = ensureModuleState(activeModuleId);
+      const total = getQuestionsForModule(activeModuleId).length;
+      const cleared = st.cleared.length;
+      const remaining = st.queue.length;
+      const pct = total > 0 ? Math.round((cleared / total) * 100) : 0;
+
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+      document.getElementById('stat-remaining').textContent = remaining;
+      document.getElementById('stat-cleared').textContent = cleared;
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-progress-pct').textContent = `${pct}%`;
+
+      if (remaining === 0) {
+        document.getElementById('view-study').classList.add('hidden');
+        document.getElementById('view-complete').classList.remove('hidden');
+        const meta = MODULE_META.find(m => m.id === activeModuleId);
+        document.getElementById('complete-summary').textContent =
+          `${meta ? meta.fullTitle : ''}의 총 ${total}문제를 모두 클리어했습니다!`;
+        return;
+      }
+
+      document.getElementById('view-complete').classList.add('hidden');
+      document.getElementById('view-study').classList.remove('hidden');
+
+      currentQuestionId = st.queue[0];
+      const q = allQuestions.find(item => item.id === currentQuestionId);
+      if (!q) return;
+
+      const retryCount = st.retryCounts[q.id] || 0;
+      const retryBadge = document.getElementById('stat-retry-badge');
+      const cardRetry = document.getElementById('card-retry-count');
+      if (retryCount > 0) {
+        retryBadge.classList.remove('hidden');
+        cardRetry.classList.remove('hidden');
+        cardRetry.textContent = `재도전 ${retryCount}회`;
+      } else {
+        retryBadge.classList.add('hidden');
+        cardRetry.classList.add('hidden');
+      }
+
+      const qCard = document.getElementById('question-card');
+      qCard.classList.remove('animate-card-in');
+      void qCard.offsetWidth;
+      qCard.classList.add('animate-card-in');
+
+      document.getElementById('card-badge').textContent = `${getModuleLabel(q.module)} · ${q.num}`;
+      const modPill = document.getElementById('card-module-pill');
+      if (activeModuleId === 'all') {
+        const qMod = MODULE_META.find(m => m.id === q.module);
+        modPill.textContent = qMod ? qMod.fullTitle : q.module;
+        modPill.classList.remove('hidden');
+      } else {
+        modPill.classList.add('hidden');
+      }
+
+      document.getElementById('card-question').textContent = q.question;
+
+      // 코드 블록
+      const codeEl = document.getElementById('card-code');
+      if (q.code) {
+        codeEl.textContent = q.code;
+        codeEl.classList.remove('hidden');
+      } else {
+        codeEl.classList.add('hidden');
+      }
+
+      // 일반 선택지
+      const optList = document.getElementById('card-options');
+      optList.innerHTML = '';
+      if (Array.isArray(q.options) && q.options.length > 0) {
+        optList.classList.remove('hidden');
+        q.options.forEach(opt => {
+          const li = document.createElement('li');
+          li.className = 'bg-white/85 border border-sky-200/80 rounded-xl px-3.5 py-2.5 text-sm sm:text-base text-slate-800 leading-snug';
+          li.textContent = opt;
+          optList.appendChild(li);
+        });
+      } else {
+        optList.classList.add('hidden');
+      }
+
+      // 하위 문항 (번호별 내어쓰기 + 2열 선택지 그리드)
+      const subWrap = document.getElementById('card-subitems');
+      subWrap.innerHTML = '';
+      if (Array.isArray(q.subItems) && q.subItems.length > 0) {
+        subWrap.classList.remove('hidden');
+        q.subItems.forEach(sub => {
+          const row = document.createElement('div');
+          row.className = 'bg-white/85 border border-sky-200/80 rounded-xl p-3.5 sub-item-grid';
+          const choicesHtml = (sub.choices || []).map(([k, v]) => `
+            <div class="flex items-start gap-1 text-xs sm:text-sm text-slate-700">
+              <strong class="text-slate-900 shrink-0">${k}</strong>
+              <span>${v}</span>
+            </div>
+          `).join('');
+          row.innerHTML = `
+            <span class="font-bold text-slate-900 text-sm sm:text-base leading-snug">${sub.num}</span>
+            <div class="min-w-0">
+              <p class="text-sm sm:text-base text-slate-800 font-medium leading-snug mb-2">${sub.text}</p>
+              <div class="grid grid-cols-2 gap-x-3 gap-y-1.5">${choicesHtml}</div>
+            </div>
+          `;
+          subWrap.appendChild(row);
+        });
+      } else {
+        subWrap.classList.add('hidden');
+      }
+
+      // 정답/해설 초기화
+      document.getElementById('card-answer').textContent = q.answer;
+      const expEl = document.getElementById('card-explanation');
+      expEl.innerHTML = '';
+      const expList = Array.isArray(q.explanation) ? q.explanation : [q.explanation];
+      expList.forEach(line => {
+        const p = document.createElement('p');
+        p.textContent = line;
+        expEl.appendChild(p);
+      });
+
+      document.getElementById('answer-card').classList.add('hidden');
+      document.getElementById('btn-show-answer').classList.remove('hidden');
+      document.getElementById('action-grade-buttons').classList.add('hidden');
+    }
+
+    function revealAnswer() {
+      const aCard = document.getElementById('answer-card');
+      aCard.classList.remove('hidden');
+      aCard.classList.remove('animate-reveal-in');
+      void aCard.offsetWidth;
+      aCard.classList.add('animate-reveal-in');
+      document.getElementById('btn-show-answer').classList.add('hidden');
+      document.getElementById('action-grade-buttons').classList.remove('hidden');
+
+      if (window.innerWidth < 1024) {
+        setTimeout(() => {
+          aCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 60);
+      }
+    }
+
+    function markWrong() {
+      const st = ensureModuleState(activeModuleId);
+      const id = st.queue.shift();
+      if (!id) return;
+      st.retryCounts[id] = (st.retryCounts[id] || 0) + 1;
+      if (st.queue.length <= 1) {
+        st.queue.push(id);
+      } else {
+        const insertIdx = Math.floor(Math.random() * (st.queue.length - 1)) + 1;
+        st.queue.splice(insertIdx, 0, id);
+      }
+      saveProgress();
+      renderModeTabs();
+      renderCurrentCard();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function markCorrect() {
+      const st = ensureModuleState(activeModuleId);
+      const id = st.queue.shift();
+      if (!id) return;
+      if (!st.cleared.includes(id)) st.cleared.push(id);
+      saveProgress();
+      renderModeTabs();
+      renderCurrentCard();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetCurrentModule() {
+      const modQuestions = getQuestionsForModule(activeModuleId);
+      progressMap[activeModuleId] = {
+        queue: shuffle(modQuestions.map(q => q.id)),
+        cleared: [],
+        retryCounts: {}
+      };
+      saveProgress();
+      renderModeTabs();
+      renderCurrentCard();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function confirmResetCurrent() {
+      const meta = MODULE_META.find(m => m.id === activeModuleId);
+      document.getElementById('confirm-title').textContent = `${meta ? meta.label : '현재 모드'}를 리셋할까요?`;
+      document.getElementById('confirm-desc').textContent = '클리어 기록과 재도전 횟수가 초기화되고 문제가 다시 랜덤으로 섞입니다.';
+      document.getElementById('confirm-ok-btn').onclick = () => {
+        closeConfirmModal();
+        resetCurrentModule();
+      };
+      document.getElementById('modal-confirm').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('modal-confirm').classList.add('hidden');
+    }
+
+    // 데이터 관리 모달
+    function openDataModal() {
+      document.getElementById('json-editor').value = JSON.stringify(allQuestions, null, 2);
+      document.getElementById('data-modal-count').textContent = `현재 저장된 문항: 총 ${allQuestions.length}문제`;
+      document.getElementById('data-modal-msg').classList.add('hidden');
+      document.getElementById('modal-data').classList.remove('hidden');
+    }
+
+    function closeDataModal() {
+      document.getElementById('modal-data').classList.add('hidden');
+    }
+
+    function showDataMsg(text, isError) {
+      const el = document.getElementById('data-modal-msg');
+      el.textContent = text;
+      el.className = `text-xs font-semibold ${isError ? 'text-rose-600' : 'text-emerald-600'}`;
+      el.classList.remove('hidden');
+    }
+
+    function copyJsonData() {
+      const editor = document.getElementById('json-editor');
+      editor.select();
+      try {
+        document.execCommand('copy');
+        showDataMsg('JSON 데이터를 클립보드에 복사했습니다.', false);
+      } catch (e) {
+        showDataMsg('복사에 실패했습니다. 직접 선택해 복사해 주세요.', true);
+      }
+    }
+
+    function restoreDefaultData() {
+      document.getElementById('json-editor').value = JSON.stringify(DEFAULT_QUESTIONS, null, 2);
+      showDataMsg('기본 126문제로 불러왔습니다. [저장 및 적용]을 눌러 확정하세요.', false);
+    }
+
+    function saveJsonData() {
+      try {
+        const parsed = JSON.parse(document.getElementById('json-editor').value);
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          showDataMsg('JSON은 1개 이상의 문제 객체를 담은 배열이어야 합니다.', true);
+          return;
+        }
+        allQuestions = parsed;
+        localStorage.setItem(STORAGE_KEY_QUESTIONS, JSON.stringify(allQuestions));
+        MODULE_META.forEach(m => ensureModuleState(m.id));
+        document.getElementById('data-modal-count').textContent = `현재 저장된 문항: 총 ${allQuestions.length}문제`;
+        showDataMsg('저장되었습니다! 화면을 갱신합니다.', false);
+        setTimeout(() => {
+          closeDataModal();
+          renderModeTabs();
+          renderCurrentCard();
+        }, 400);
+      } catch (e) {
+        showDataMsg('JSON 형식이 올바르지 않습니다. 쉼표나 따옴표를 확인해 주세요.', true);
+      }
+    }
+
+    // 초기화
+    renderModeTabs();
+    renderCurrentCard();
+  </script>
+</body>
+</html>
