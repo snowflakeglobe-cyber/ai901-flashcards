@@ -90,7 +90,7 @@
         <button onclick="confirmResetCurrent()" class="tap-btn px-3 py-2 rounded-xl bg-white border border-slate-200 text-rose-600 text-xs sm:text-sm font-semibold shadow-sm hover:bg-rose-50 transition">
           현재 모드 리셋
         </button>
-        <button onclick="openDataModal()" class="tap-btn px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold shadow-sm hover:bg-slate-100 transition">
+        <button onclick="openStatsModal()" class="tap-btn px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold shadow-sm hover:bg-slate-100 transition">
           데이터
         </button>
       </div>
@@ -118,9 +118,51 @@
           </div>
           <div class="flex items-center gap-2">
             <span id="stat-progress-pct" class="text-sky-700 font-bold">0%</span>
+            <span id="stat-wrong-total" class="hidden text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">
+              누적 오답 0회
+            </span>
             <span id="stat-retry-badge" class="hidden text-[11px] font-bold text-amber-700 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-full">
               재도전 문제
             </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 오답 노트 상단 안내 및 초기화 버튼 (오답 노트 탭에서만 표시) -->
+      <section id="wrong-note-banner" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3 flex-wrap">
+        <div class="min-w-0">
+          <p class="text-sm font-bold text-rose-900">오답 노트 · 많이 틀린 순 정렬</p>
+          <p class="text-xs text-rose-700 mt-0.5">문제를 맞혀서 클리어하거나 모드를 리셋해도 누적 오답 횟수는 계속 유지됩니다.</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="toggleWrongViewMode()" id="btn-wrong-view-toggle" class="tap-btn px-3 py-2 rounded-xl bg-white border border-rose-200 text-rose-700 text-xs sm:text-sm font-bold shadow-sm hover:bg-rose-100 transition">
+            목록 보기
+          </button>
+          <button onclick="confirmResetWrongStats()" class="tap-btn px-3 py-2 rounded-xl bg-rose-600 text-white text-xs sm:text-sm font-bold shadow-sm hover:bg-rose-700 transition">
+            누적 오답 초기화
+          </button>
+        </div>
+      </section>
+
+      <!-- 오답 노트 목록 보기 영역 -->
+      <section id="wrong-note-list" class="hidden space-y-2.5">
+        <!-- JS로 렌더링 -->
+      </section>
+
+      <!-- 플래시카드 영역 (아이패드 가로에서는 좌우 2단, 모바일/세로에서는 상하 배치) -->
+      <div id="card-grid" class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- 하늘색 문제 카드 -->
+        <article id="question-card" class="lg:col-span-7 bg-[#eaf4fc] border border-[#b8d8f0] border-l-4 border-l-sky-500 rounded-2xl p-5 sm:p-6 shadow-sm animate-card-in">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="card-badge" class="inline-flex items-center text-xs font-bold text-sky-800 bg-sky-200/80 px-2.5 py-1 rounded-lg"></span>
+              <span id="card-module-pill" class="hidden inline-flex items-center text-[11px] font-semibold text-sky-700 bg-white border border-[#b8d8f0] px-2 py-0.5 rounded-md"></span>
+              <span id="card-multi-hint" class="hidden inline-flex items-center text-[11px] font-bold text-indigo-700 bg-indigo-100 border border-indigo-200 px-2 py-0.5 rounded-md"></span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="card-wrong-count" class="hidden text-xs font-bold text-rose-700 bg-rose-100 border border-rose-200 px-2 py-0.5 rounded-md"></span>
+              <span id="card-retry-count" class="hidden text-xs font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md"></span>
+            </div>
           </div>
         </div>
       </section>
@@ -196,23 +238,82 @@
         </div>
       </div>
     </main>
+
+    <!-- 최하단 고급 설정 푸터 -->
+    <footer class="mt-6 pt-3 pb-2 border-t border-slate-200/70 flex items-center justify-center">
+      <button type="button" onclick="openDataModal()" class="tap-btn text-[11px] font-semibold text-slate-400 hover:text-slate-600 px-3 py-1.5 rounded-lg hover:bg-slate-100 transition">
+        고급 설정
+      </button>
+    </footer>
   </div>
 
-  <!-- 데이터 관리 모달 -->
-  <div id="modal-data" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 modal-backdrop">
-    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-xl overflow-hidden border border-slate-200">
+  <!-- 문제 데이터 & 통계 모달 (상단 '데이터' 버튼) -->
+  <div id="modal-stats" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/50 modal-backdrop">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900">문제 데이터 &amp; 통계</h3>
+          <p class="text-xs text-slate-500 mt-0.5">누적 오답 횟수는 클리어하거나 모드를 리셋해도 유지됩니다.</p>
+        </div>
+        <button type="button" onclick="closeStatsModal()" class="tap-btn w-8 h-8 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold flex items-center justify-center shrink-0">✕</button>
+      </div>
+
+      <div class="p-5 flex-1 overflow-y-auto flex flex-col gap-4">
+        <!-- 누적 오답 요약 카드 -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-center">
+            <p class="text-[11px] font-bold text-rose-600 mb-0.5">누적 오답 횟수</p>
+            <p id="stats-total-wrong" class="text-lg sm:text-xl font-extrabold text-rose-800">0회</p>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-center">
+            <p class="text-[11px] font-bold text-amber-700 mb-0.5">틀린 문제 수</p>
+            <p id="stats-unique-wrong" class="text-lg sm:text-xl font-extrabold text-amber-800">0문항</p>
+          </div>
+          <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3 text-center">
+            <p class="text-[11px] font-bold text-sky-700 mb-0.5">최다 오답</p>
+            <p id="stats-max-wrong" class="text-xs sm:text-sm font-extrabold text-sky-800 leading-tight mt-1">-</p>
+          </div>
+        </div>
+
+        <!-- 오답노트 (많이 틀린 순) 섹션 -->
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+            <h4 class="text-sm font-extrabold text-slate-900">오답노트 (많이 틀린 순)</h4>
+            <button type="button" onclick="openWrongNoteTabFromModal()" class="tap-btn px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold transition">
+              오답노트 탭으로 풀기
+            </button>
+          </div>
+          <div id="stats-wrong-list" class="space-y-2 max-h-[42vh] overflow-y-auto pr-0.5"></div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2 flex-wrap">
+        <button type="button" onclick="confirmResetWrongStats()" class="tap-btn px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+          누적 오답 초기화
+        </button>
+        <button type="button" onclick="closeStatsModal()" class="tap-btn px-5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-sm font-semibold">
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 고급 설정 - 백업 / JSON 모달 (최하단 '고급 설정' 버튼) -->
+  <div id="modal-data" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/50 modal-backdrop">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200">
       <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
         <div>
-          <h3 class="text-base sm:text-lg font-bold text-slate-900">문제 데이터 (JSON)</h3>
-          <p class="text-xs text-slate-500 mt-0.5">내장된 126문제를 확인하거나 복사/백업할 수 있습니다.</p>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">고급 설정 - 백업 / JSON</h3>
+          <p class="text-xs text-slate-500 mt-0.5">내장된 126문제와 모든 학습·오답 기록은 브라우저(localStorage)에만 저장됩니다.</p>
         </div>
         <button onclick="closeDataModal()" class="tap-btn w-8 h-8 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold flex items-center justify-center">✕</button>
       </div>
       <div class="p-5 flex-1 overflow-y-auto flex flex-col gap-3">
-        <div class="flex items-center justify-between gap-2 text-xs text-slate-600">
+        <div class="flex items-center justify-between gap-2 text-xs text-slate-600 flex-wrap">
           <span id="data-modal-count" class="font-semibold"></span>
-          <div class="flex gap-2">
+          <div class="flex gap-2 flex-wrap">
             <button onclick="copyJsonData()" class="tap-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">JSON 복사</button>
+            <button onclick="downloadJsonBackup()" class="tap-btn px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold transition">JSON 다운로드</button>
             <button onclick="restoreDefaultData()" class="tap-btn px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 font-semibold transition">기본 126문제 복원</button>
           </div>
         </div>
@@ -241,6 +342,7 @@
   <script>
     const MODULE_META = [
       { id: 'all', label: '전체 랜덤', fullTitle: '전체 랜덤 (모듈 1~6)' },
+      { id: 'wrong', label: '오답 노트', fullTitle: '오답 노트 (많이 틀린 순)' },
       { id: 'm1', label: '모듈 1', fullTitle: '모듈 1. 책임 있는 AI' },
       { id: 'm2', label: '모듈 2', fullTitle: '모듈 2. 생성형 AI와 에이전트' },
       { id: 'm3', label: '모듈 3', fullTitle: '모듈 3. 자연어 처리(NLP)' },
@@ -1296,17 +1398,51 @@
     const STORAGE_KEY_QUESTIONS = 'ai901_custom_questions_v2';
     const STORAGE_KEY_PROGRESS = 'ai901_flashcard_progress_v2';
     const STORAGE_KEY_MODE = 'ai901_active_mode_v2';
+    const STORAGE_KEY_WRONG_COUNTS = 'ai901_wrong_counts_v1';
 
     let allQuestions = loadQuestions();
     let progressMap = loadProgress();
+    let wrongCountsMap = loadWrongCounts();
     let activeModuleId = loadActiveMode();
     let currentQuestionId = null;
+    let isWrongListView = false;
 
     // 현재 문제의 사용자 선택 및 채점 상태
     let userSelections = {};   // 단일/복수: { main: Set(['A', ...]) }, 하위문항: { 0: 'A', 1: 'B', ... }
     let isGraded = false;
     let lastGradeCorrect = false;
     let lastGradedId = null;
+
+    function loadWrongCounts() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_WRONG_COUNTS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') return parsed;
+        }
+      } catch (e) {}
+      return {};
+    }
+
+    function saveWrongCounts() {
+      try {
+        localStorage.setItem(STORAGE_KEY_WRONG_COUNTS, JSON.stringify(wrongCountsMap));
+      } catch (e) {}
+    }
+
+    function getWrongCount(qId) {
+      return Number(wrongCountsMap[qId] || 0);
+    }
+
+    function getWrongQuestionsSorted() {
+      return allQuestions
+        .filter(q => getWrongCount(q.id) > 0)
+        .sort((a, b) => getWrongCount(b.id) - getWrongCount(a.id));
+    }
+
+    function getTotalWrongOccurrences() {
+      return Object.values(wrongCountsMap).reduce((sum, val) => sum + (Number(val) || 0), 0);
+    }
 
     function loadQuestions() {
       try {
@@ -1358,6 +1494,7 @@
 
     function getQuestionsForModule(modId) {
       if (modId === 'all') return allQuestions;
+      if (modId === 'wrong') return getWrongQuestionsSorted();
       return allQuestions.filter(q => q.module === modId);
     }
 
@@ -1367,7 +1504,9 @@
       let st = progressMap[modId];
       if (!st || !Array.isArray(st.queue) || !Array.isArray(st.cleared)) {
         st = {
-          queue: shuffle(modQuestions.map(q => q.id)),
+          queue: modId === 'wrong'
+            ? modQuestions.map(q => q.id)
+            : shuffle(modQuestions.map(q => q.id)),
           cleared: [],
           retryCounts: {}
         };
@@ -1381,6 +1520,9 @@
       modQuestions.forEach(q => {
         if (!seen.has(q.id)) st.queue.push(q.id);
       });
+      if (modId === 'wrong') {
+        st.queue.sort((a, b) => getWrongCount(b) - getWrongCount(a));
+      }
       if (!st.retryCounts) st.retryCounts = {};
       saveProgress();
       return st;
@@ -1400,13 +1542,79 @@
         btn.onclick = () => switchMode(meta.id);
         btn.className = `tap-btn shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center gap-1.5 ${
           isActive
-            ? 'bg-sky-600 text-white border-sky-700 shadow-sm'
-            : isDone
-              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+            ? (meta.id === 'wrong' ? 'bg-rose-600 text-white border-rose-700 shadow-sm' : 'bg-sky-600 text-white border-sky-700 shadow-sm')
+            : meta.id === 'wrong' && count > 0
+              ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+              : isDone
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
         }`;
         btn.innerHTML = `<span>${meta.label}(${count})</span>${isDone ? '<span class="text-[11px]">✓</span>' : ''}`;
         container.appendChild(btn);
+      });
+    }
+
+    function switchMode(modId) {
+      activeModuleId = modId;
+      if (modId !== 'wrong') isWrongListView = false;
+      saveActiveMode();
+      renderModeTabs();
+      renderCurrentCard();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleWrongViewMode() {
+      isWrongListView = !isWrongListView;
+      renderCurrentCard();
+    }
+
+    function startSingleWrongQuestion(qId) {
+      const st = ensureModuleState('wrong');
+      const idx = st.queue.indexOf(qId);
+      if (idx !== -1) st.queue.splice(idx, 1);
+      const clearedIdx = st.cleared.indexOf(qId);
+      if (clearedIdx !== -1) st.cleared.splice(clearedIdx, 1);
+      st.queue.unshift(qId);
+      saveProgress();
+      isWrongListView = false;
+      renderCurrentCard();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderWrongList() {
+      const listEl = document.getElementById('wrong-note-list');
+      const items = getWrongQuestionsSorted();
+      listEl.innerHTML = '';
+
+      if (items.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center">
+            <p class="text-base font-bold text-slate-800 mb-1">아직 누적된 오답이 없습니다 🎉</p>
+            <p class="text-sm text-slate-500">문제를 풀다가 틀리면 이곳에 자동으로 쌓입니다.</p>
+          </div>
+        `;
+        return;
+      }
+
+      items.forEach(q => {
+        const wCount = getWrongCount(q.id);
+        const modLabel = getModuleLabel(q.module);
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        card.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 flex-wrap mb-1.5">
+              <span class="text-xs font-extrabold text-rose-700 bg-rose-100 border border-rose-200 px-2 py-0.5 rounded-md">누적 오답 ${wCount}회</span>
+              <span class="text-xs font-semibold text-sky-800 bg-sky-100 px-2 py-0.5 rounded-md">${modLabel} · ${q.num}</span>
+            </div>
+            <p class="text-sm font-semibold text-slate-900 leading-snug line-clamp-2">${q.question}</p>
+          </div>
+          <button type="button" class="tap-btn shrink-0 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+            이 문제 풀기
+          </button>
+        `;
+        card.querySelector('button').onclick = () => startSingleWrongQuestion(q.id);
+        listEl.appendChild(card);
       });
     }
 
@@ -1621,6 +1829,55 @@
       document.getElementById('stat-total').textContent = total;
       document.getElementById('stat-progress-pct').textContent = `${pct}%`;
 
+      const totalWrongStat = document.getElementById('stat-wrong-total');
+      const totalWrongOcc = getTotalWrongOccurrences();
+      if (totalWrongOcc > 0) {
+        totalWrongStat.textContent = `누적 오답 ${totalWrongOcc}회`;
+        totalWrongStat.classList.remove('hidden');
+      } else {
+        totalWrongStat.classList.add('hidden');
+      }
+
+      const wrongBanner = document.getElementById('wrong-note-banner');
+      const wrongListEl = document.getElementById('wrong-note-list');
+      const cardGrid = document.getElementById('card-grid');
+      const gradeBtn = document.getElementById('btn-grade');
+      const nextBtn = document.getElementById('btn-next');
+      const toggleBtn = document.getElementById('btn-wrong-view-toggle');
+
+      if (activeModuleId === 'wrong') {
+        wrongBanner.classList.remove('hidden');
+        toggleBtn.textContent = isWrongListView ? '퀴즈로 풀기' : '목록 보기';
+      } else {
+        wrongBanner.classList.add('hidden');
+        isWrongListView = false;
+      }
+
+      if (activeModuleId === 'wrong' && total === 0) {
+        document.getElementById('view-complete').classList.add('hidden');
+        document.getElementById('view-study').classList.remove('hidden');
+        cardGrid.classList.add('hidden');
+        gradeBtn.classList.add('hidden');
+        nextBtn.classList.add('hidden');
+        wrongListEl.classList.remove('hidden');
+        renderWrongList();
+        return;
+      }
+
+      if (activeModuleId === 'wrong' && isWrongListView) {
+        document.getElementById('view-complete').classList.add('hidden');
+        document.getElementById('view-study').classList.remove('hidden');
+        cardGrid.classList.add('hidden');
+        gradeBtn.classList.add('hidden');
+        nextBtn.classList.add('hidden');
+        wrongListEl.classList.remove('hidden');
+        renderWrongList();
+        return;
+      }
+
+      wrongListEl.classList.add('hidden');
+      cardGrid.classList.remove('hidden');
+
       if (remaining === 0) {
         document.getElementById('view-study').classList.add('hidden');
         document.getElementById('view-complete').classList.remove('hidden');
@@ -1655,6 +1912,15 @@
         cardRetry.classList.add('hidden');
       }
 
+      const cumWrong = getWrongCount(q.id);
+      const cardWrongEl = document.getElementById('card-wrong-count');
+      if (cumWrong > 0) {
+        cardWrongEl.textContent = `누적 오답 ${cumWrong}회`;
+        cardWrongEl.classList.remove('hidden');
+      } else {
+        cardWrongEl.classList.add('hidden');
+      }
+
       const qCard = document.getElementById('question-card');
       qCard.classList.remove('animate-card-in');
       void qCard.offsetWidth;
@@ -1662,7 +1928,7 @@
 
       document.getElementById('card-badge').textContent = `${getModuleLabel(q.module)} · ${q.num}`;
       const modPill = document.getElementById('card-module-pill');
-      if (activeModuleId === 'all') {
+      if (activeModuleId === 'all' || activeModuleId === 'wrong') {
         const qMod = MODULE_META.find(m => m.id === q.module);
         modPill.textContent = qMod ? qMod.fullTitle : q.module;
         modPill.classList.remove('hidden');
@@ -1735,6 +2001,16 @@
       isGraded = true;
       lastGradeCorrect = allCorrect;
       lastGradedId = q.id;
+
+      // 오답일 때 누적 오답 횟수 영구 기록 (클리어/모드 리셋해도 유지됨)
+      if (!allCorrect) {
+        wrongCountsMap[q.id] = getWrongCount(q.id) + 1;
+        saveWrongCounts();
+        const cardWrongEl = document.getElementById('card-wrong-count');
+        cardWrongEl.textContent = `누적 오답 ${wrongCountsMap[q.id]}회`;
+        cardWrongEl.classList.remove('hidden');
+        renderModeTabs();
+      }
 
       // 채점 결과에 따라 선택지 색상 갱신
       renderInteractiveOptions(q);
@@ -1809,10 +2085,31 @@
     function confirmResetCurrent() {
       const meta = MODULE_META.find(m => m.id === activeModuleId);
       document.getElementById('confirm-title').textContent = `${meta ? meta.label : '현재 모드'}를 리셋할까요?`;
-      document.getElementById('confirm-desc').textContent = '클리어 기록과 재도전 횟수가 초기화되고 문제가 다시 랜덤으로 섞입니다.';
+      document.getElementById('confirm-desc').textContent = '클리어 기록과 이번 회차 재도전 횟수가 초기화됩니다. (누적 오답 횟수는 그대로 유지됩니다.)';
       document.getElementById('confirm-ok-btn').onclick = () => {
         closeConfirmModal();
         resetCurrentModule();
+      };
+      document.getElementById('modal-confirm').classList.remove('hidden');
+    }
+
+    function confirmResetWrongStats() {
+      document.getElementById('confirm-title').textContent = '누적 오답 기록을 초기화할까요?';
+      document.getElementById('confirm-desc').textContent = '모든 문제의 누적 오답 횟수가 0으로 초기화되며 오답 노트 목록이 비워집니다.';
+      document.getElementById('confirm-ok-btn').onclick = () => {
+        closeConfirmModal();
+        wrongCountsMap = {};
+        saveWrongCounts();
+        delete progressMap.wrong;
+        saveProgress();
+        renderModeTabs();
+        renderCurrentCard();
+        if (!document.getElementById('modal-stats').classList.contains('hidden')) {
+          renderStatsModalContent();
+        }
+        if (!document.getElementById('modal-data').classList.contains('hidden')) {
+          showDataMsg('누적 오답 기록이 모두 초기화되었습니다.', false);
+        }
       };
       document.getElementById('modal-confirm').classList.remove('hidden');
     }
@@ -1821,7 +2118,80 @@
       document.getElementById('modal-confirm').classList.add('hidden');
     }
 
-    // 데이터 관리 모달
+    // 문제 데이터 & 통계 모달
+    function openStatsModal() {
+      renderStatsModalContent();
+      document.getElementById('modal-stats').classList.remove('hidden');
+    }
+
+    function closeStatsModal() {
+      document.getElementById('modal-stats').classList.add('hidden');
+    }
+
+    function openWrongNoteTabFromModal() {
+      closeStatsModal();
+      isWrongListView = false;
+      switchMode('wrong');
+    }
+
+    function renderStatsModalContent() {
+      const sorted = getWrongQuestionsSorted();
+      const totalOcc = getTotalWrongOccurrences();
+      const uniqueCount = sorted.length;
+
+      document.getElementById('stats-total-wrong').textContent = `${totalOcc}회`;
+      document.getElementById('stats-unique-wrong').textContent = `${uniqueCount}문항`;
+
+      const maxEl = document.getElementById('stats-max-wrong');
+      if (uniqueCount > 0) {
+        const top = sorted[0];
+        maxEl.textContent = `${getModuleLabel(top.module)} ${top.num} (${getWrongCount(top.id)}회)`;
+      } else {
+        maxEl.textContent = '-';
+      }
+
+      const listEl = document.getElementById('stats-wrong-list');
+      listEl.innerHTML = '';
+
+      if (uniqueCount === 0) {
+        listEl.innerHTML = `
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-6 text-center">
+            <p class="text-sm font-bold text-slate-700 mb-1">아직 누적된 오답이 없습니다 🎉</p>
+            <p class="text-xs text-slate-500">문제를 풀다가 틀리면 이곳에 많이 틀린 순으로 자동 정리됩니다.</p>
+          </div>
+        `;
+        return;
+      }
+
+      sorted.forEach(q => {
+        const wCount = getWrongCount(q.id);
+        const modLabel = getModuleLabel(q.module);
+        const item = document.createElement('div');
+        item.className = 'bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex items-center justify-between gap-3';
+        item.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 flex-wrap mb-1">
+              <span class="text-[11px] font-extrabold text-rose-700 bg-rose-100 border border-rose-200 px-2 py-0.5 rounded-md">오답 ${wCount}회</span>
+              <span class="text-[11px] font-semibold text-sky-800 bg-sky-100 px-2 py-0.5 rounded-md">${modLabel} · ${q.num}</span>
+            </div>
+            <p class="text-xs sm:text-sm font-semibold text-slate-800 leading-snug line-clamp-2">${q.question}</p>
+          </div>
+          <button type="button" class="tap-btn shrink-0 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition">
+            풀기
+          </button>
+        `;
+        item.querySelector('button').onclick = () => {
+          closeStatsModal();
+          activeModuleId = 'wrong';
+          saveActiveMode();
+          renderModeTabs();
+          startSingleWrongQuestion(q.id);
+        };
+        listEl.appendChild(item);
+      });
+    }
+
+    // 고급 설정 - 백업 / JSON 모달
     function openDataModal() {
       document.getElementById('json-editor').value = JSON.stringify(allQuestions, null, 2);
       document.getElementById('data-modal-count').textContent = `현재 저장된 문항: 총 ${allQuestions.length}문제`;
@@ -1851,6 +2221,29 @@
       }
     }
 
+    function downloadJsonBackup() {
+      try {
+        const backupPayload = {
+          questions: allQuestions,
+          progress: progressMap,
+          wrongCounts: wrongCountsMap,
+          exportedAt: new Date().toISOString()
+        };
+        const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ai901_backup.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showDataMsg('문제 및 학습 기록 백업 파일(ai901_backup.json)을 다운로드했습니다.', false);
+      } catch (e) {
+        showDataMsg('다운로드에 실패했습니다. [JSON 복사]를 이용해 주세요.', true);
+      }
+    }
+
     function restoreDefaultData() {
       document.getElementById('json-editor').value = JSON.stringify(DEFAULT_QUESTIONS, null, 2);
       showDataMsg('기본 126문제로 불러왔습니다. [저장 및 적용]을 눌러 확정하세요.', false);
@@ -1859,12 +2252,24 @@
     function saveJsonData() {
       try {
         const parsed = JSON.parse(document.getElementById('json-editor').value);
-        if (!Array.isArray(parsed) || parsed.length === 0) {
-          showDataMsg('JSON은 1개 이상의 문제 객체를 담은 배열이어야 합니다.', true);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          allQuestions = parsed;
+          localStorage.setItem(STORAGE_KEY_QUESTIONS, JSON.stringify(allQuestions));
+        } else if (parsed && typeof parsed === 'object' && Array.isArray(parsed.questions) && parsed.questions.length > 0) {
+          allQuestions = parsed.questions;
+          localStorage.setItem(STORAGE_KEY_QUESTIONS, JSON.stringify(allQuestions));
+          if (parsed.progress && typeof parsed.progress === 'object') {
+            progressMap = parsed.progress;
+            saveProgress();
+          }
+          if (parsed.wrongCounts && typeof parsed.wrongCounts === 'object') {
+            wrongCountsMap = parsed.wrongCounts;
+            saveWrongCounts();
+          }
+        } else {
+          showDataMsg('JSON은 1개 이상의 문제 배열 또는 백업 객체({ questions, ... })여야 합니다.', true);
           return;
         }
-        allQuestions = parsed;
-        localStorage.setItem(STORAGE_KEY_QUESTIONS, JSON.stringify(allQuestions));
         MODULE_META.forEach(m => ensureModuleState(m.id));
         document.getElementById('data-modal-count').textContent = `현재 저장된 문항: 총 ${allQuestions.length}문제`;
         showDataMsg('저장되었습니다! 화면을 갱신합니다.', false);
