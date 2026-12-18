@@ -128,11 +128,12 @@
       <!-- 플래시카드 영역 (아이패드 가로에서는 좌우 2단, 모바일/세로에서는 상하 배치) -->
       <div id="card-grid" class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <!-- 하늘색 문제 카드 -->
-        <article id="question-card" class="lg:col-span-7 bg-sky-50 border border-sky-200 border-l-4 border-l-sky-500 rounded-2xl p-5 sm:p-6 shadow-sm animate-card-in">
+        <article id="question-card" class="lg:col-span-7 bg-[#eaf4fc] border border-[#b8d8f0] border-l-4 border-l-sky-500 rounded-2xl p-5 sm:p-6 shadow-sm animate-card-in">
           <div class="flex items-center justify-between gap-2 mb-3">
             <div class="flex items-center gap-2 flex-wrap">
               <span id="card-badge" class="inline-flex items-center text-xs font-bold text-sky-800 bg-sky-200/80 px-2.5 py-1 rounded-lg"></span>
-              <span id="card-module-pill" class="hidden inline-flex items-center text-[11px] font-semibold text-sky-700 bg-white border border-sky-200 px-2 py-0.5 rounded-md"></span>
+              <span id="card-module-pill" class="hidden inline-flex items-center text-[11px] font-semibold text-sky-700 bg-white border border-[#b8d8f0] px-2 py-0.5 rounded-md"></span>
+              <span id="card-multi-hint" class="hidden inline-flex items-center text-[11px] font-bold text-indigo-700 bg-indigo-100 border border-indigo-200 px-2 py-0.5 rounded-md"></span>
             </div>
             <span id="card-retry-count" class="hidden text-xs font-bold text-rose-600 bg-rose-100 px-2 py-0.5 rounded-md shrink-0"></span>
           </div>
@@ -140,17 +141,20 @@
           <h2 id="card-question" class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed mb-4"></h2>
 
           <!-- 코드 스니펫(있는 경우) -->
-          <pre id="card-code" class="hidden code-snippet bg-white border border-sky-200 rounded-xl p-3.5 text-xs sm:text-sm text-slate-800 mb-4 overflow-x-auto"></pre>
+          <pre id="card-code" class="hidden code-snippet bg-white border border-[#b8d8f0] rounded-xl p-3.5 text-xs sm:text-sm text-slate-800 mb-4 overflow-x-auto"></pre>
 
-          <!-- 일반 선택지 -->
-          <ul id="card-options" class="space-y-2"></ul>
+          <!-- 일반 선택지 (클릭 가능한 버튼 목록) -->
+          <div id="card-options" class="space-y-2.5"></div>
 
-          <!-- 하위 문항 (1., 2., 3. 내어쓰기 + 2열 선택지 그리드) -->
+          <!-- 하위 문항 (1., 2., 3. 내어쓰기 + 클릭 가능한 2열 선택지 그리드) -->
           <div id="card-subitems" class="space-y-3.5"></div>
         </article>
 
         <!-- 회색 정답 및 해설 박스 -->
-        <article id="answer-card" class="hidden lg:col-span-5 bg-slate-100 border border-slate-300 border-l-4 border-l-slate-500 rounded-2xl p-5 sm:p-6 shadow-sm animate-reveal-in">
+        <article id="answer-card" class="hidden lg:col-span-5 bg-[#f1f3f5] border border-[#d1d5db] border-l-4 border-l-slate-500 rounded-2xl p-5 sm:p-6 shadow-sm animate-reveal-in">
+          <!-- 자동 채점 결과 배지 -->
+          <div id="grade-result-badge" class="hidden mb-4 px-3.5 py-2.5 rounded-xl text-sm font-extrabold flex items-center gap-2"></div>
+
           <div class="mb-3.5">
             <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">정답</p>
             <div id="card-answer" class="text-base sm:text-lg font-extrabold text-sky-700 leading-snug whitespace-pre-line"></div>
@@ -164,20 +168,13 @@
 
       <!-- 하단 큰 터치 액션 버튼 -->
       <div class="mt-2 pt-2 sticky bottom-0 bg-gradient-to-t from-slate-50 via-slate-50 to-transparent pb-3">
-        <button id="btn-show-answer" onclick="revealAnswer()" class="tap-btn w-full py-4 px-6 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-base sm:text-lg shadow-md transition">
-          정답 및 해설 보기
+        <button id="btn-grade" onclick="gradeCurrentQuestion()" class="tap-btn w-full py-4 px-6 rounded-2xl bg-sky-600 hover:bg-sky-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-bold text-base sm:text-lg shadow-md transition">
+          채점하기
         </button>
 
-        <div id="action-grade-buttons" class="hidden grid grid-cols-2 gap-3">
-          <button onclick="markWrong()" class="tap-btn py-4 px-4 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm sm:text-base shadow-md transition flex flex-col items-center justify-center leading-tight">
-            <span>틀렸어요</span>
-            <span class="text-[11px] font-medium opacity-90 mt-0.5">다시 풀기 목록에 추가</span>
-          </button>
-          <button onclick="markCorrect()" class="tap-btn py-4 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm sm:text-base shadow-md transition flex flex-col items-center justify-center leading-tight">
-            <span>맞았어요</span>
-            <span class="text-[11px] font-medium opacity-90 mt-0.5">이 문제 클리어</span>
-          </button>
-        </div>
+        <button id="btn-next" onclick="goNextQuestion()" class="hidden tap-btn w-full py-4 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-base sm:text-lg shadow-md transition">
+          다음 문제 →
+        </button>
       </div>
     </main>
 
@@ -1305,6 +1302,12 @@
     let activeModuleId = loadActiveMode();
     let currentQuestionId = null;
 
+    // 현재 문제의 사용자 선택 및 채점 상태
+    let userSelections = {};   // 단일/복수: { main: Set(['A', ...]) }, 하위문항: { 0: 'A', 1: 'B', ... }
+    let isGraded = false;
+    let lastGradeCorrect = false;
+    let lastGradedId = null;
+
     function loadQuestions() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY_QUESTIONS);
@@ -1420,6 +1423,191 @@
       return m ? m.label : modId;
     }
 
+    // 정답 문자열에서 보기 알파벳 키(A, B, C...) 파싱
+    function getExpectedMainKeys(q) {
+      const ans = (q.answer || '').trim();
+      const lines = ans.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const keys = new Set();
+
+      if (lines.length === 1 && /^[A-F](\s*[,/]\s*[A-F])+$/i.test(lines[0])) {
+        lines[0].split(/[,/]/).forEach(part => keys.add(part.trim().toUpperCase()));
+        return Array.from(keys);
+      }
+
+      lines.forEach(line => {
+        const m = line.match(/^([A-F])\./i);
+        if (m) keys.add(m[1].toUpperCase());
+      });
+      return Array.from(keys);
+    }
+
+    function getExpectedSubKeys(q) {
+      const ans = (q.answer || '').trim();
+      const result = [];
+      const matches = ans.matchAll(/(\d+)\.\s*([A-F])\./gi);
+      for (const m of matches) {
+        const idx = parseInt(m[1], 10) - 1;
+        result[idx] = m[2].toUpperCase();
+      }
+      return result;
+    }
+
+    function isMultiChoiceQuestion(q) {
+      if (Array.isArray(q.subItems) && q.subItems.length > 0) return false;
+      const expected = getExpectedMainKeys(q);
+      return expected.length > 1 || /두 개 선택/.test(q.question || '');
+    }
+
+    function isSelectionComplete(q) {
+      if (!q) return false;
+      if (Array.isArray(q.subItems) && q.subItems.length > 0) {
+        return q.subItems.every((_, idx) => Boolean(userSelections[idx]));
+      }
+      const selected = userSelections.main || new Set();
+      return selected.size > 0;
+    }
+
+    function updateGradeButtonState() {
+      const q = allQuestions.find(item => item.id === currentQuestionId);
+      const btn = document.getElementById('btn-grade');
+      if (!btn || !q) return;
+      btn.disabled = !isSelectionComplete(q);
+    }
+
+    function renderInteractiveOptions(q) {
+      const optList = document.getElementById('card-options');
+      optList.innerHTML = '';
+
+      if (!Array.isArray(q.options) || q.options.length === 0) {
+        optList.classList.add('hidden');
+        return;
+      }
+
+      optList.classList.remove('hidden');
+      const isMulti = isMultiChoiceQuestion(q);
+      const selected = userSelections.main || new Set();
+      const expected = isGraded ? new Set(getExpectedMainKeys(q)) : new Set();
+
+      q.options.forEach(opt => {
+        const keyMatch = opt.trim().match(/^([A-F])\./i);
+        const key = keyMatch ? keyMatch[1].toUpperCase() : opt;
+        const isSelected = selected.has(key);
+        const isCorrectKey = expected.has(key);
+
+        let styleClass = 'bg-white/90 border-[#b8d8f0] text-slate-800 hover:bg-sky-100/70';
+        let badgeHtml = '';
+
+        if (isGraded) {
+          if (isCorrectKey && isSelected) {
+            styleClass = 'bg-emerald-50 border-emerald-500 text-emerald-900 ring-2 ring-emerald-200';
+            badgeHtml = '<span class="ml-auto shrink-0 text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">정답 ✓</span>';
+          } else if (isCorrectKey && !isSelected) {
+            styleClass = 'bg-emerald-50/70 border-emerald-400 border-dashed text-emerald-900';
+            badgeHtml = '<span class="ml-auto shrink-0 text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">정답</span>';
+          } else if (!isCorrectKey && isSelected) {
+            styleClass = 'bg-rose-50 border-rose-500 text-rose-900 ring-2 ring-rose-200';
+            badgeHtml = '<span class="ml-auto shrink-0 text-[11px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-md">오답 ✕</span>';
+          } else {
+            styleClass = 'bg-white/60 border-slate-200 text-slate-500';
+          }
+        } else if (isSelected) {
+          styleClass = 'bg-sky-600 border-sky-700 text-white shadow-sm ring-2 ring-sky-200';
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = isGraded;
+        btn.onclick = () => {
+          if (isGraded) return;
+          if (!userSelections.main) userSelections.main = new Set();
+          if (isMulti) {
+            if (userSelections.main.has(key)) {
+              userSelections.main.delete(key);
+            } else {
+              userSelections.main.add(key);
+            }
+          } else {
+            userSelections.main = new Set([key]);
+          }
+          renderInteractiveOptions(q);
+          updateGradeButtonState();
+        };
+        btn.className = `tap-btn w-full text-left border-2 rounded-xl px-4 py-3.5 text-sm sm:text-base font-medium leading-snug transition flex items-center gap-2.5 ${styleClass} ${isGraded ? 'cursor-default' : 'cursor-pointer'}`;
+        btn.innerHTML = `<span class="flex-1">${opt}</span>${badgeHtml}`;
+        optList.appendChild(btn);
+      });
+    }
+
+    function renderInteractiveSubItems(q) {
+      const subWrap = document.getElementById('card-subitems');
+      subWrap.innerHTML = '';
+
+      if (!Array.isArray(q.subItems) || q.subItems.length === 0) {
+        subWrap.classList.add('hidden');
+        return;
+      }
+
+      subWrap.classList.remove('hidden');
+      const expectedSubs = isGraded ? getExpectedSubKeys(q) : [];
+
+      q.subItems.forEach((sub, idx) => {
+        const chosenKey = userSelections[idx] || null;
+        const correctKey = expectedSubs[idx] || null;
+
+        const row = document.createElement('div');
+        row.className = 'bg-white/90 border border-[#b8d8f0] rounded-xl p-3.5 sub-item-grid';
+        row.innerHTML = `
+          <span class="font-bold text-slate-900 text-sm sm:text-base leading-snug pt-0.5">${sub.num}</span>
+          <div class="min-w-0">
+            <p class="text-sm sm:text-base text-slate-800 font-semibold leading-snug mb-2.5">${sub.text}</p>
+            <div class="grid grid-cols-2 gap-2" data-sub-grid="${idx}"></div>
+          </div>
+        `;
+        const grid = row.querySelector(`[data-sub-grid="${idx}"]`);
+
+        (sub.choices || []).forEach(([rawKey, label]) => {
+          const cleanKey = rawKey.replace('.', '').trim().toUpperCase();
+          const isSelected = chosenKey === cleanKey;
+          const isCorrectKey = correctKey === cleanKey;
+
+          let btnStyle = 'bg-slate-50 border-slate-200 text-slate-800 hover:bg-sky-50 hover:border-sky-300';
+          let mark = '';
+
+          if (isGraded) {
+            if (isCorrectKey && isSelected) {
+              btnStyle = 'bg-emerald-50 border-emerald-500 text-emerald-900 ring-1 ring-emerald-200 font-bold';
+              mark = '<span class="ml-auto text-emerald-700 font-bold">✓</span>';
+            } else if (isCorrectKey && !isSelected) {
+              btnStyle = 'bg-emerald-50/70 border-emerald-400 border-dashed text-emerald-900 font-semibold';
+              mark = '<span class="ml-auto text-[10px] text-emerald-700 font-bold">정답</span>';
+            } else if (!isCorrectKey && isSelected) {
+              btnStyle = 'bg-rose-50 border-rose-500 text-rose-900 ring-1 ring-rose-200 font-bold';
+              mark = '<span class="ml-auto text-rose-700 font-bold">✕</span>';
+            } else {
+              btnStyle = 'bg-white/60 border-slate-200 text-slate-400';
+            }
+          } else if (isSelected) {
+            btnStyle = 'bg-sky-600 border-sky-700 text-white font-bold shadow-sm';
+          }
+
+          const choiceBtn = document.createElement('button');
+          choiceBtn.type = 'button';
+          choiceBtn.disabled = isGraded;
+          choiceBtn.onclick = () => {
+            if (isGraded) return;
+            userSelections[idx] = cleanKey;
+            renderInteractiveSubItems(q);
+            updateGradeButtonState();
+          };
+          choiceBtn.className = `tap-btn text-left border-2 rounded-xl px-3 py-2.5 text-xs sm:text-sm transition flex items-center gap-1.5 ${btnStyle} ${isGraded ? 'cursor-default' : 'cursor-pointer'}`;
+          choiceBtn.innerHTML = `<strong class="shrink-0">${rawKey}</strong><span class="truncate">${label}</span>${mark}`;
+          grid.appendChild(choiceBtn);
+        });
+
+        subWrap.appendChild(row);
+      });
+    }
+
     function renderCurrentCard() {
       const st = ensureModuleState(activeModuleId);
       const total = getQuestionsForModule(activeModuleId).length;
@@ -1449,6 +1637,12 @@
       const q = allQuestions.find(item => item.id === currentQuestionId);
       if (!q) return;
 
+      // 새 문제 진입 시 선택 상태 초기화
+      userSelections = {};
+      isGraded = false;
+      lastGradeCorrect = false;
+      lastGradedId = null;
+
       const retryCount = st.retryCounts[q.id] || 0;
       const retryBadge = document.getElementById('stat-retry-badge');
       const cardRetry = document.getElementById('card-retry-count');
@@ -1476,6 +1670,18 @@
         modPill.classList.add('hidden');
       }
 
+      const multiHint = document.getElementById('card-multi-hint');
+      if (isMultiChoiceQuestion(q)) {
+        const expectedCount = getExpectedMainKeys(q).length || 2;
+        multiHint.textContent = `복수 선택 (${expectedCount}개)`;
+        multiHint.classList.remove('hidden');
+      } else if (Array.isArray(q.subItems) && q.subItems.length > 0) {
+        multiHint.textContent = `모든 항목(${q.subItems.length}개) 선택`;
+        multiHint.classList.remove('hidden');
+      } else {
+        multiHint.classList.add('hidden');
+      }
+
       document.getElementById('card-question').textContent = q.question;
 
       // 코드 블록
@@ -1487,49 +1693,11 @@
         codeEl.classList.add('hidden');
       }
 
-      // 일반 선택지
-      const optList = document.getElementById('card-options');
-      optList.innerHTML = '';
-      if (Array.isArray(q.options) && q.options.length > 0) {
-        optList.classList.remove('hidden');
-        q.options.forEach(opt => {
-          const li = document.createElement('li');
-          li.className = 'bg-white/85 border border-sky-200/80 rounded-xl px-3.5 py-2.5 text-sm sm:text-base text-slate-800 leading-snug';
-          li.textContent = opt;
-          optList.appendChild(li);
-        });
-      } else {
-        optList.classList.add('hidden');
-      }
+      // 선택지 / 하위 문항 렌더링
+      renderInteractiveOptions(q);
+      renderInteractiveSubItems(q);
 
-      // 하위 문항 (번호별 내어쓰기 + 2열 선택지 그리드)
-      const subWrap = document.getElementById('card-subitems');
-      subWrap.innerHTML = '';
-      if (Array.isArray(q.subItems) && q.subItems.length > 0) {
-        subWrap.classList.remove('hidden');
-        q.subItems.forEach(sub => {
-          const row = document.createElement('div');
-          row.className = 'bg-white/85 border border-sky-200/80 rounded-xl p-3.5 sub-item-grid';
-          const choicesHtml = (sub.choices || []).map(([k, v]) => `
-            <div class="flex items-start gap-1 text-xs sm:text-sm text-slate-700">
-              <strong class="text-slate-900 shrink-0">${k}</strong>
-              <span>${v}</span>
-            </div>
-          `).join('');
-          row.innerHTML = `
-            <span class="font-bold text-slate-900 text-sm sm:text-base leading-snug">${sub.num}</span>
-            <div class="min-w-0">
-              <p class="text-sm sm:text-base text-slate-800 font-medium leading-snug mb-2">${sub.text}</p>
-              <div class="grid grid-cols-2 gap-x-3 gap-y-1.5">${choicesHtml}</div>
-            </div>
-          `;
-          subWrap.appendChild(row);
-        });
-      } else {
-        subWrap.classList.add('hidden');
-      }
-
-      // 정답/해설 초기화
+      // 정답/해설 박스 초기화
       document.getElementById('card-answer').textContent = q.answer;
       const expEl = document.getElementById('card-explanation');
       expEl.innerHTML = '';
@@ -1540,19 +1708,57 @@
         expEl.appendChild(p);
       });
 
+      document.getElementById('grade-result-badge').classList.add('hidden');
       document.getElementById('answer-card').classList.add('hidden');
-      document.getElementById('btn-show-answer').classList.remove('hidden');
-      document.getElementById('action-grade-buttons').classList.add('hidden');
+      document.getElementById('btn-grade').classList.remove('hidden');
+      document.getElementById('btn-next').classList.add('hidden');
+      updateGradeButtonState();
     }
 
-    function revealAnswer() {
+    function gradeCurrentQuestion() {
+      if (isGraded) return;
+      const q = allQuestions.find(item => item.id === currentQuestionId);
+      if (!q || !isSelectionComplete(q)) return;
+
+      let allCorrect = false;
+      if (Array.isArray(q.subItems) && q.subItems.length > 0) {
+        const expectedSubs = getExpectedSubKeys(q);
+        allCorrect = q.subItems.every((_, idx) => userSelections[idx] === expectedSubs[idx]);
+      } else {
+        const expectedMain = getExpectedMainKeys(q);
+        const selectedSet = userSelections.main || new Set();
+        allCorrect =
+          selectedSet.size === expectedMain.length &&
+          expectedMain.every(k => selectedSet.has(k));
+      }
+
+      isGraded = true;
+      lastGradeCorrect = allCorrect;
+      lastGradedId = q.id;
+
+      // 채점 결과에 따라 선택지 색상 갱신
+      renderInteractiveOptions(q);
+      renderInteractiveSubItems(q);
+
+      // 해설 박스 + 자동 분류 배지 표시
+      const badge = document.getElementById('grade-result-badge');
+      badge.classList.remove('hidden');
+      if (allCorrect) {
+        badge.className = 'mb-4 px-3.5 py-2.5 rounded-xl text-sm font-extrabold flex items-center gap-2 bg-emerald-100 text-emerald-800 border border-emerald-200';
+        badge.innerHTML = '<span>🎉</span><span>정답! 클리어되었습니다</span>';
+      } else {
+        badge.className = 'mb-4 px-3.5 py-2.5 rounded-xl text-sm font-extrabold flex items-center gap-2 bg-rose-100 text-rose-800 border border-rose-200';
+        badge.innerHTML = '<span>🔁</span><span>오답! 다시 풀기 목록에 들어갔습니다</span>';
+      }
+
       const aCard = document.getElementById('answer-card');
       aCard.classList.remove('hidden');
       aCard.classList.remove('animate-reveal-in');
       void aCard.offsetWidth;
       aCard.classList.add('animate-reveal-in');
-      document.getElementById('btn-show-answer').classList.add('hidden');
-      document.getElementById('action-grade-buttons').classList.remove('hidden');
+
+      document.getElementById('btn-grade').classList.add('hidden');
+      document.getElementById('btn-next').classList.remove('hidden');
 
       if (window.innerWidth < 1024) {
         setTimeout(() => {
@@ -1561,28 +1767,26 @@
       }
     }
 
-    function markWrong() {
+    function goNextQuestion() {
       const st = ensureModuleState(activeModuleId);
-      const id = st.queue.shift();
+      const id = lastGradedId || st.queue[0];
       if (!id) return;
-      st.retryCounts[id] = (st.retryCounts[id] || 0) + 1;
-      if (st.queue.length <= 1) {
-        st.queue.push(id);
-      } else {
-        const insertIdx = Math.floor(Math.random() * (st.queue.length - 1)) + 1;
-        st.queue.splice(insertIdx, 0, id);
-      }
-      saveProgress();
-      renderModeTabs();
-      renderCurrentCard();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
 
-    function markCorrect() {
-      const st = ensureModuleState(activeModuleId);
-      const id = st.queue.shift();
-      if (!id) return;
-      if (!st.cleared.includes(id)) st.cleared.push(id);
+      const idxInQueue = st.queue.indexOf(id);
+      if (idxInQueue !== -1) st.queue.splice(idxInQueue, 1);
+
+      if (lastGradeCorrect) {
+        if (!st.cleared.includes(id)) st.cleared.push(id);
+      } else {
+        st.retryCounts[id] = (st.retryCounts[id] || 0) + 1;
+        if (st.queue.length <= 1) {
+          st.queue.push(id);
+        } else {
+          const insertIdx = Math.floor(Math.random() * (st.queue.length - 1)) + 1;
+          st.queue.splice(insertIdx, 0, id);
+        }
+      }
+
       saveProgress();
       renderModeTabs();
       renderCurrentCard();
